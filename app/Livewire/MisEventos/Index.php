@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\MisEventos;
 
+use App\Livewire\Compartido\ClubPage;
 use App\Services\EventoService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class ClubMyEvents extends ClubPage
+class Index extends ClubPage
 {
     #[Locked]
     public array $events = [];
@@ -20,7 +21,7 @@ class ClubMyEvents extends ClubPage
     public function refreshData(EventoService $events): void
     {
         $this->run(function () use ($events): void {
-            $this->events = $events->all();
+            $this->events = $events->getList();
         });
     }
 
@@ -28,7 +29,7 @@ class ClubMyEvents extends ClubPage
     {
         $this->run(function () use ($id, $events): void {
             $events->confirm($id);
-            $this->events = $events->all();
+            $this->events = $events->getList();
             $this->success('Se ha confirmado tu asistencia al evento. Recuerda llevar a tus invitados.');
         });
     }
@@ -37,13 +38,13 @@ class ClubMyEvents extends ClubPage
     {
         $this->run(function () use ($id, $events): void {
             $events->cancel($id);
-            $this->events = $events->all();
+            $this->events = $events->getList();
             $this->success('Se ha cancelado tu asistencia y el acceso de tus invitados.');
         });
     }
 
     public function render(): View
     {
-        return view('livewire.club-my-events');
+        return view('livewire.mis-eventos.index');
     }
 }

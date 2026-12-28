@@ -3,21 +3,21 @@
 namespace Tests\Feature;
 
 use App\Exceptions\ClubException;
-use App\Livewire\ClubDaypass;
-use App\Livewire\ClubEvent;
-use App\Livewire\ClubHome;
-use App\Livewire\ClubLogin;
-use App\Livewire\ClubMyEvents;
-use App\Livewire\ClubMyReservations;
-use App\Livewire\ClubNotifications;
-use App\Livewire\ClubPassword;
-use App\Livewire\ClubPrivateSpaces;
-use App\Livewire\ClubRating;
-use App\Livewire\ClubReservation;
-use App\Livewire\ClubWallet;
-use App\Livewire\Eventos\Qr as EventQr;
+use App\Livewire\Autenticacion\Contrasena as ClubPassword;
+use App\Livewire\Autenticacion\Login as ClubLogin;
+use App\Livewire\Daypass\Index as ClubDaypass;
+use App\Livewire\Eventos\Detalle as ClubEvent;
+use App\Livewire\MisEventos\Calificar as ClubRating;
+use App\Livewire\MisEventos\Index as ClubMyEvents;
+use App\Livewire\MisEventos\Qr as EventQr;
+use App\Livewire\MisReservas\Index as ClubMyReservations;
+use App\Livewire\MisReservas\Qr as ReservationQr;
+use App\Livewire\Notificaciones\Index as ClubNotifications;
+use App\Livewire\Perfil\Index as ClubHome;
 use App\Livewire\Perfil\Qr as ProfileQr;
-use App\Livewire\Reservas\Qr as ReservationQr;
+use App\Livewire\Reservas\Formulario as ClubReservation;
+use App\Livewire\Reservas\Privados as ClubPrivateSpaces;
+use App\Livewire\Wallets\Movimientos\Index as ClubWallet;
 use App\Livewire\Wallets\Qr as WalletQr;
 use App\Services\ClubSession;
 use App\Services\EspacioService;
@@ -1159,7 +1159,7 @@ class ClubWorkflowTest extends TestCase
             ->push(['data' => [$this->inscription(['status' => 3])]])]);
 
         $this->get('/mis-eventos/71/qr')->assertOk();
-        app(EventoService::class)->all();
+        app(EventoService::class)->getList();
         $this->assertNull(session('club.qr_cache.event.71'));
         $this->get('/mis-eventos/71/qr')->assertOk()->assertSee('Necesitas una inscripción confirmada');
 
@@ -1222,8 +1222,8 @@ class ClubWorkflowTest extends TestCase
             $this->inscription(['status' => 4]),
         ]])]);
 
-        Livewire::test(ReservationQr::class, ['id' => 81])->assertViewIs('livewire.reservas.qr');
-        Livewire::test(EventQr::class, ['id' => 71])->assertViewIs('livewire.eventos.qr');
+        Livewire::test(ReservationQr::class, ['id' => 81])->assertViewIs('livewire.mis-reservas.qr');
+        Livewire::test(EventQr::class, ['id' => 71])->assertViewIs('livewire.mis-eventos.qr');
         Livewire::test(ProfileQr::class)->assertViewIs('livewire.perfil.qr');
         Livewire::test(WalletQr::class)->assertViewIs('livewire.wallets.qr');
     }

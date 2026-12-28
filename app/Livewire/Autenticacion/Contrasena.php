@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Autenticacion;
 
+use App\Livewire\Compartido\ClubPage;
 use App\Services\PerfilService;
 use Illuminate\View\View;
 
-class ClubPassword extends ClubPage
+class Contrasena extends ClubPage
 {
     public string $password = '';
 
@@ -33,6 +34,6 @@ class ClubPassword extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.club-password');
+        return view('livewire.autenticacion.contrasena');
     }
 }

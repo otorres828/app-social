@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\MisEventos;
 
 use App\Exceptions\ClubException;
+use App\Livewire\Compartido\ClubPage;
 use App\Services\EventoService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class ClubRating extends ClubPage
+class Calificar extends ClubPage
 {
     #[Locked]
     public int $recordId = 0;
@@ -53,6 +54,6 @@ class ClubRating extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.club-rating');
+        return view('livewire.mis-eventos.calificar');
     }
 }

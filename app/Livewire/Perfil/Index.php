@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Perfil;
 
+use App\Livewire\Compartido\ClubPage;
 use App\Services\DaypassService;
 use App\Services\PerfilService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class ClubHome extends ClubPage
+class Index extends ClubPage
 {
     #[Locked]
     public array $partner = [];
@@ -32,6 +33,6 @@ class ClubHome extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.club-home', ['daypass' => $this->clubSession->isDaypass()]);
+        return view('livewire.perfil.index', ['daypass' => $this->clubSession->isDaypass()]);
     }
 }

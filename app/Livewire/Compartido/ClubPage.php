@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Compartido;
 
 use App\Exceptions\ClubException;
 use App\Services\ClubSession;

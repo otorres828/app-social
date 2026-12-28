@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Wallets\Movimientos;
 
+use App\Livewire\Compartido\ClubPage;
 use App\Services\WalletService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class ClubWallet extends ClubPage
+class Index extends ClubPage
 {
     #[Locked]
     public array $wallet = [];
@@ -38,6 +39,6 @@ class ClubWallet extends ClubPage
             $cents = $matches[2];
         }
 
-        return view('livewire.club-wallet', compact('balance', 'cents'));
+        return view('livewire.wallets.movimientos.index', compact('balance', 'cents'));
     }
 }

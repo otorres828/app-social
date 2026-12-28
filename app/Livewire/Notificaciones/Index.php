@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Notificaciones;
 
 use App\Exceptions\ClubException;
+use App\Livewire\Compartido\ClubPage;
 use App\Services\NotificacionService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class ClubNotifications extends ClubPage
+class Index extends ClubPage
 {
     #[Locked]
     public array $notifications = [];
@@ -23,7 +24,7 @@ class ClubNotifications extends ClubPage
         $this->run(function () use ($notifications): void {
             $token = session('club.fcm_token');
             $this->notifications = is_string($token) && $token !== ''
-                ? $notifications->all($token) : [];
+                ? $notifications->getList($token) : [];
         });
     }
 
@@ -34,7 +35,7 @@ class ClubNotifications extends ClubPage
             if (! is_string($token) || $token === '') {
                 throw new ClubException('Activa las notificaciones del dispositivo para consultar esta sección.');
             }
-            $notification = collect($notifications->all($token))->firstWhere('id', $id);
+            $notification = collect($notifications->getList($token))->firstWhere('id', $id);
             if (! $notification) {
                 throw new ClubException('No encontramos esta notificación en tu cuenta.');
             }
@@ -52,12 +53,12 @@ class ClubNotifications extends ClubPage
                     $this->redirect($target, navigate: true);
                 }
             }
-            $this->notifications = $notifications->all($token);
+            $this->notifications = $notifications->getList($token);
         });
     }
 
     public function render(): View
     {
-        return view('livewire.club-notifications', ['registered' => is_string(session('club.fcm_token'))]);
+        return view('livewire.notificaciones.index', ['registered' => is_string(session('club.fcm_token'))]);
     }
 }

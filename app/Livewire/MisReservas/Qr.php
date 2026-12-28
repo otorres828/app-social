@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Livewire\Reservas;
+namespace App\Livewire\MisReservas;
 
-use App\Livewire\ClubPage;
+use App\Livewire\Compartido\ClubPage;
 use App\Services\ReservaService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
@@ -37,6 +37,6 @@ class Qr extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.reservas.qr');
+        return view('livewire.mis-reservas.qr');
     }
 }

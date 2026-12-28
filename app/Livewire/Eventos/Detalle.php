@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Eventos;
 
 use App\Exceptions\ClubException;
+use App\Livewire\Compartido\ClubPage;
 use App\Services\EventoService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class ClubEvent extends ClubPage
+class Detalle extends ClubPage
 {
     #[Locked]
     public int $recordId = 0;
@@ -90,6 +91,6 @@ class ClubEvent extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.club-event');
+        return view('livewire.eventos.detalle');
     }
 }

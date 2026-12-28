@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Reservas;
 
+use App\Livewire\Compartido\ClubPage;
 use App\Services\EspacioService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class ClubSpaces extends ClubPage
+class Index extends ClubPage
 {
     #[Locked]
     public array $spaces = [];
@@ -28,7 +29,7 @@ class ClubSpaces extends ClubPage
     {
         $splitAt = (int) ceil(count($this->spaces) / 2);
 
-        return view('livewire.club-spaces', ['columns' => [
+        return view('livewire.reservas.index', ['columns' => [
             array_slice($this->spaces, 0, $splitAt),
             array_slice($this->spaces, $splitAt),
         ]]);

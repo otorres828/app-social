@@ -4,11 +4,11 @@ namespace App\Services;
 
 class DaypassService
 {
-    public function __construct(private ClubHttpClient $http, private ClubReadCache $cache, private ClubSession $session) {}
+    public function __construct(private ClubHttpClient $http, private ClubOfflineStore $cache, private ClubSession $session) {}
 
     public function profile(): array
     {
-        return $this->cache->remember('partner/daypass', fn (): array => $this->http->data('partner/daypass'), offline: true);
+        return $this->cache->remember('partner/daypass', fn (): array => $this->http->data('partner/daypass'));
     }
 
     public function registers(): array

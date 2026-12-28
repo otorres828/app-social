@@ -3,23 +3,19 @@
 namespace App\Services;
 
 use App\Exceptions\ClubException;
-use App\Exceptions\ClubOfflineException;
-use App\Support\ClubMedia;
-use App\Support\ClubQrCode;
 
 class EventoService
 {
     public function __construct(
         private ClubHttpClient $http,
-        private ClubReadCache $cache,
         private ClubOfflineStore $store,
         private ClubSession $session,
         private ClubQrCache $qrCache,
     ) {}
 
-    public function all(): array
+    public function getList(): array
     {
-        return $this->cache->remember('events/my-list', function (): array {
+        return $this->store->remember('events/my-list', function (): array {
             $records = $this->http->data('events/my-list');
             $allowedIds = [];
             foreach ($records as &$record) {
@@ -39,12 +35,12 @@ class EventoService
             $this->session->reconcileQrAccess('event', $allowedIds);
 
             return $records;
-        }, offline: true);
+        });
     }
 
     public function mine(int $eventId): array
     {
-        foreach ($this->all() as $event) {
+        foreach ($this->getList() as $event) {
             if ((int) ($event['evento_id'] ?? 0) === $eventId) {
                 return $event;
             }
@@ -63,17 +59,16 @@ class EventoService
     }
 
     /** @return array<string, mixed>|null */
-    public function loadedQr(int $inscriptionId, bool $refresh = false): ?array
+    private function loadedQr(int $inscriptionId, bool $refresh = false): ?array
     {
         $this->session->token();
-        $offline = $this->store;
-        $saved = $offline->get($offline->responseKey('events/my-list'));
+        $saved = $this->store->get($this->store->responseKey('events/my-list'));
         $inscription = collect($saved['data'] ?? [])->firstWhere('id', $inscriptionId);
         if (! is_array($inscription) || ! array_key_exists('qr', $inscription)) {
             return null;
         }
         if ($refresh) {
-            $saved = ['data' => $this->all()];
+            $saved = ['data' => $this->getList()];
             $inscription = collect($saved['data'] ?? [])->firstWhere('id', $inscriptionId);
         }
         if (! is_array($inscription) || (int) ($inscription['status'] ?? -1) !== 4) {
@@ -82,29 +77,19 @@ class EventoService
         if (! array_key_exists('qr', $inscription)) {
             return null;
         }
-        $qr = $inscription['qr'];
-        $url = ClubMedia::url($qr);
-        if (! ClubQrCode::isCode($qr) && $url === null) {
-            throw new ClubException('No pudimos obtener un código QR válido. Intenta actualizar nuevamente.');
-        }
-        if ($offline->offline() && $url !== null && ! str_starts_with($url, 'data:')) {
-            throw new ClubOfflineException('Sin conexión. La imagen de este QR todavía no está guardada. Conéctate para cargarla.');
-        }
 
-        return array_replace($this->session->qrIdentity(),
-            array_intersect_key($inscription, array_flip(['name', 'email'])), ['qr' => $url ?? (string) $qr]);
+        return $this->qrCache->fromRecord($inscription);
     }
 
     /** @return array<int, string> */
     public function cachedQrPaths(): array
     {
-        $offline = $this->store;
-        $saved = $offline->get($offline->responseKey('events/my-list'));
+        $saved = $this->store->get($this->store->responseKey('events/my-list'));
         $paths = [];
         foreach ($saved['data'] ?? [] as $inscription) {
             $qr = $inscription['qr'] ?? null;
             if ((int) ($inscription['id'] ?? 0) > 0 && (int) ($inscription['status'] ?? -1) === 4
-                && (ClubQrCode::isCode($qr) || (is_string($qr) && str_starts_with($qr, 'data:') && ClubMedia::url($qr) !== null))) {
+                && $this->qrCache->isLocal($qr)) {
                 $paths[] = route('club.events.qr', ['id' => $inscription['id']], false);
             }
         }
@@ -124,7 +109,7 @@ class EventoService
 
     public function upcoming(): array
     {
-        return $this->cache->remember('events/upcoming', fn (): array => $this->http->data('events/upcoming'), offline: true);
+        return $this->store->remember('events/upcoming', fn (): array => $this->http->data('events/upcoming'));
     }
 
     public function detail(int $id): array
@@ -169,7 +154,7 @@ class EventoService
         }
 
         return $this->qrCache->remember('event', $id, function () use ($id): array {
-            $record = collect($this->all())->firstWhere('id', $id);
+            $record = collect($this->getList())->firstWhere('id', $id);
             if (! $record || (int) $record['status'] !== 4) {
                 throw new ClubException('Necesitas una inscripción confirmada para acceder.');
             }

@@ -1,14 +1,15 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Reservas;
 
 use App\Exceptions\ClubException;
+use App\Livewire\Compartido\ClubPage;
 use App\Services\EspacioService;
 use App\Services\ReservaService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class ClubReservation extends ClubPage
+class Formulario extends ClubPage
 {
     #[Locked]
     public int $recordId = 0;
@@ -72,8 +73,7 @@ class ClubReservation extends ClubPage
             if ($this->createdId !== null) {
                 throw new ClubException('Ya se creó tu reservación. Confírmala o cancélala.');
             }
-            $service = $reservas;
-            $reservation = $this->editing ? $service->mine($this->recordId) : null;
+            $reservation = $this->editing ? $reservas->mine($this->recordId) : null;
             if ($reservation !== null && (int) $reservation['status'] !== 1) {
                 throw new ClubException('Solo puedes editar una reservación confirmada vigente.');
             }
@@ -93,13 +93,13 @@ class ClubReservation extends ClubPage
                     if ($search === []) {
                         throw new ClubException('Vuelve a buscar disponibilidad.');
                     }
-                    $interval = $service->interval($search['date'], $search['start'], $search['end']);
+                    $interval = $reservas->interval($search['date'], $search['start'], $search['end']);
                     $available = collect($spaces->available($interval))->contains(fn (array $item): bool => (int) $item['id'] === $spaceId);
                     if (! $available) {
                         throw new ClubException('El salón ya no está disponible en ese horario.');
                     }
                 } else {
-                    $interval = $service->interval($this->date, $this->start, $this->end);
+                    $interval = $reservas->interval($this->date, $this->start, $this->end);
                 }
                 $parameters += $interval;
             }
@@ -131,6 +131,6 @@ class ClubReservation extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.club-reservation');
+        return view('livewire.reservas.formulario');
     }
 }

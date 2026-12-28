@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Autenticacion;
 
 use App\Exceptions\ClubException;
+use App\Livewire\Compartido\ClubPage;
 use App\Services\AutenticacionService;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 
-class ClubLogin extends ClubPage
+class Login extends ClubPage
 {
     public string $username = '';
 
@@ -49,6 +50,6 @@ class ClubLogin extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.club-login');
+        return view('livewire.autenticacion.login');
     }
 }

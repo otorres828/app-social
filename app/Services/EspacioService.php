@@ -4,11 +4,11 @@ namespace App\Services;
 
 class EspacioService
 {
-    public function __construct(private ClubHttpClient $http, private ClubReadCache $cache) {}
+    public function __construct(private ClubHttpClient $http, private ClubOfflineStore $cache) {}
 
     public function common(int $ttl = 0): array
     {
-        return $this->cache->remember('spaces/common', fn (): array => $this->http->data('spaces/common'), offline: true, ttl: $ttl);
+        return $this->cache->remember('spaces/common', fn (): array => $this->http->data('spaces/common'), ttl: $ttl);
     }
 
     public function available(array $interval): array

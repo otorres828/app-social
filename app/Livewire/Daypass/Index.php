@@ -1,14 +1,15 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Daypass;
 
 use App\Exceptions\ClubException;
+use App\Livewire\Compartido\ClubPage;
 use App\Services\DaypassService;
 use App\Services\ReservaService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class ClubDaypass extends ClubPage
+class Index extends ClubPage
 {
     #[Locked]
     public array $partner = [];
@@ -44,7 +45,7 @@ class ClubDaypass extends ClubPage
     {
         $this->run(function () use ($daypass, $reservas): void {
             $this->eligible($daypass);
-            $this->reservations = array_values(array_filter($reservas->all(),
+            $this->reservations = array_values(array_filter($reservas->getList(),
                 fn (array $item): bool => (int) $item['status'] === 1 && (int) ($item['available'] ?? 0) > 0));
             $this->registers = $daypass->registers();
             $this->categories = $daypass->categories();
@@ -102,6 +103,6 @@ class ClubDaypass extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.club-daypass');
+        return view('livewire.daypass.index');
     }
 }

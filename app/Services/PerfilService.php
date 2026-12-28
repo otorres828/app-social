@@ -4,11 +4,11 @@ namespace App\Services;
 
 class PerfilService
 {
-    public function __construct(private ClubHttpClient $http, private ClubReadCache $cache, private ClubSession $session) {}
+    public function __construct(private ClubHttpClient $http, private ClubOfflineStore $cache, private ClubSession $session) {}
 
     public function profile(): array
     {
-        return $this->cache->remember('partner/profile', fn (): array => $this->http->data('partner/profile'), offline: true);
+        return $this->cache->remember('partner/profile', fn (): array => $this->http->data('partner/profile'));
     }
 
     public function changePassword(#[\SensitiveParameter] string $password, #[\SensitiveParameter] string $confirmation): void

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 
 class ClubQrCache
 {
-    public function __construct(private ClubSession $session) {}
+    public function __construct(private ClubSession $session, private ClubOfflineStore $store) {}
 
     /**
      * @param  Closure(): array<string, mixed>  $resolve
@@ -26,7 +26,7 @@ class ClubQrCache
         if (! in_array($kind, ['event', 'reservation'], true) || $id < 1) {
             throw new ClubException('No encontramos este código QR.');
         }
-        $offline = app(ClubOfflineStore::class);
+        $offline = $this->store;
         $saved = $offline->get('qr/'.$kind.'/'.$id);
         if ($offline->offline()) {
             if ($saved !== null) {
@@ -89,6 +89,31 @@ class ClubQrCache
         }
 
         return $card;
+    }
+
+    /**
+     * @param  array<string, mixed>  $record
+     * @return array<string, mixed>
+     */
+    public function fromRecord(array $record): array
+    {
+        $qr = $record['qr'];
+        $url = ClubMedia::url($qr);
+        if (! ClubQrCode::isCode($qr) && $url === null) {
+            throw new ClubException('No pudimos obtener un código QR válido. Intenta actualizar nuevamente.');
+        }
+        if ($this->store->offline() && $url !== null && ! str_starts_with($url, 'data:')) {
+            throw new ClubOfflineException('Sin conexión. La imagen de este QR todavía no está guardada. Conéctate para cargarla.');
+        }
+
+        return array_replace($this->session->qrIdentity(),
+            array_intersect_key($record, array_flip(['name', 'email'])), ['qr' => $url ?? (string) $qr]);
+    }
+
+    public function isLocal(mixed $qr): bool
+    {
+        return ClubQrCode::isCode($qr)
+            || (is_string($qr) && str_starts_with($qr, 'data:') && ClubMedia::url($qr) !== null);
     }
 
     private function image(string $url): string

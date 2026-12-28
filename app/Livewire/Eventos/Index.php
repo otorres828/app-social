@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Eventos;
 
+use App\Livewire\Compartido\ClubPage;
 use App\Services\EventoService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class ClubEvents extends ClubPage
+class Index extends ClubPage
 {
     #[Locked]
     public array $events = [];
@@ -26,6 +27,6 @@ class ClubEvents extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.club-events');
+        return view('livewire.eventos.index');
     }
 }

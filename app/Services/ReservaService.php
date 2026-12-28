@@ -3,24 +3,20 @@
 namespace App\Services;
 
 use App\Exceptions\ClubException;
-use App\Exceptions\ClubOfflineException;
-use App\Support\ClubMedia;
-use App\Support\ClubQrCode;
 use Illuminate\Support\Facades\Validator;
 
 class ReservaService
 {
     public function __construct(
         private ClubHttpClient $http,
-        private ClubReadCache $cache,
         private ClubOfflineStore $store,
         private ClubSession $session,
         private ClubQrCache $qrCache,
     ) {}
 
-    public function all(): array
+    public function getList(): array
     {
-        return $this->cache->remember('reservation/list', function (): array {
+        return $this->store->remember('reservation/list', function (): array {
             $records = $this->http->data('reservation/list');
             $allowedIds = [];
             foreach ($records as &$record) {
@@ -40,12 +36,12 @@ class ReservaService
             $this->session->reconcileQrAccess('reservation', $allowedIds);
 
             return $records;
-        }, offline: true);
+        });
     }
 
     public function mine(int $id): array
     {
-        foreach ($this->all() as $reservation) {
+        foreach ($this->getList() as $reservation) {
             if ((int) ($reservation['id'] ?? 0) === $id) {
                 return $reservation;
             }
@@ -54,17 +50,16 @@ class ReservaService
     }
 
     /** @return array<string, mixed>|null */
-    public function loadedQr(int $id, bool $refresh = false): ?array
+    private function loadedQr(int $id, bool $refresh = false): ?array
     {
         $this->session->token();
-        $offline = $this->store;
-        $saved = $offline->get($offline->responseKey('reservation/list'));
+        $saved = $this->store->get($this->store->responseKey('reservation/list'));
         $reservation = collect($saved['data'] ?? [])->firstWhere('id', $id);
         if (! is_array($reservation) || ! array_key_exists('qr', $reservation)) {
             return null;
         }
         if ($refresh) {
-            $saved = ['data' => $this->all()];
+            $saved = ['data' => $this->getList()];
             $reservation = collect($saved['data'] ?? [])->firstWhere('id', $id);
         }
         if (! is_array($reservation)) {
@@ -76,30 +71,20 @@ class ReservaService
         if (! array_key_exists('qr', $reservation)) {
             return null;
         }
-        $qr = $reservation['qr'];
-        $url = ClubMedia::url($qr);
-        if (! ClubQrCode::isCode($qr) && $url === null) {
-            throw new ClubException('No pudimos obtener un código QR válido. Intenta actualizar nuevamente.');
-        }
-        if ($offline->offline() && $url !== null && ! str_starts_with($url, 'data:')) {
-            throw new ClubOfflineException('Sin conexión. La imagen de este QR todavía no está guardada. Conéctate para cargarla.');
-        }
 
-        return array_replace($this->session->qrIdentity(),
-            array_intersect_key($reservation, array_flip(['name', 'email'])), ['qr' => $url ?? (string) $qr]);
+        return $this->qrCache->fromRecord($reservation);
     }
 
     /** @return array<int, string> */
     public function cachedQrPaths(): array
     {
-        $offline = $this->store;
-        $saved = $offline->get($offline->responseKey('reservation/list'));
+        $saved = $this->store->get($this->store->responseKey('reservation/list'));
         $paths = [];
         foreach ($saved['data'] ?? [] as $reservation) {
             $qr = $reservation['qr'] ?? null;
             if ((int) ($reservation['id'] ?? 0) > 0
                 && ! in_array((int) ($reservation['status'] ?? -1), [-1, 3, 6, 7, 11], true)
-                && (ClubQrCode::isCode($qr) || (is_string($qr) && str_starts_with($qr, 'data:') && ClubMedia::url($qr) !== null))) {
+                && $this->qrCache->isLocal($qr)) {
                 $paths[] = route('club.reservations.qr', ['id' => $reservation['id']], false);
             }
         }

@@ -38,8 +38,8 @@ class ClubOfflineTest extends TestCase
     }
 
     #[TestWith([WalletService::class, 'detail'])]
-    #[TestWith([ReservaService::class, 'all'])]
-    #[TestWith([EventoService::class, 'all'])]
+    #[TestWith([ReservaService::class, 'getList'])]
+    #[TestWith([EventoService::class, 'getList'])]
     #[TestWith([EventoService::class, 'upcoming'])]
     public function test_last_loaded_data_survives_cache_expiry_without_an_api_request(string $service, string $method): void
     {

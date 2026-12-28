@@ -3,7 +3,7 @@
 namespace App\Livewire\Wallets;
 
 use App\Exceptions\ClubException;
-use App\Livewire\ClubPage;
+use App\Livewire\Compartido\ClubPage;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 

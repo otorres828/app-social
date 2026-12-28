@@ -22,6 +22,7 @@
 /storage/pail
 /vendor
 /nativephp
+/dist
 /public/ios-hot
 /public/android-hot
 /database/*.sqlite*

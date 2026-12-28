@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Reservas;
 
+use App\Livewire\Compartido\ClubPage;
 use App\Services\EspacioService;
 use App\Services\ReservaService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class ClubPrivateSpaces extends ClubPage
+class Privados extends ClubPage
 {
     public string $date = '';
 
@@ -63,6 +64,6 @@ class ClubPrivateSpaces extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.club-private-spaces');
+        return view('livewire.reservas.privados');
     }
 }
