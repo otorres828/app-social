@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Livewire\Wallets\Movimientos;
+namespace App\Livewire\Wallets;
 
 use App\Livewire\Compartido\ClubPage;
 use App\Services\WalletService;
@@ -39,6 +39,6 @@ class ListMovimientos extends ClubPage
             $cents = $matches[2];
         }
 
-        return view('livewire.wallets.movimientos.list-movimientos', compact('balance', 'cents'));
+        return view('livewire.wallets.list-movimientos', compact('balance', 'cents'));
     }
 }

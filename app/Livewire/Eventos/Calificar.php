@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Livewire\MisEventos;
+namespace App\Livewire\Eventos;
 
 use App\Exceptions\ClubException;
 use App\Livewire\Compartido\ClubPage;
@@ -54,6 +54,6 @@ class Calificar extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.mis-eventos.calificar');
+        return view('livewire.eventos.calificar');
     }
 }

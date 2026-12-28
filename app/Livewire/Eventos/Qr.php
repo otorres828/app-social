@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Livewire\MisEventos;
+namespace App\Livewire\Eventos;
 
 use App\Livewire\Compartido\ClubPage;
 use App\Services\EventoService;
@@ -37,6 +37,6 @@ class Qr extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.mis-eventos.qr');
+        return view('livewire.eventos.qr');
     }
 }

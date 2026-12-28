@@ -6,18 +6,18 @@ use App\Exceptions\ClubException;
 use App\Livewire\Autenticacion\Contrasena as ClubPassword;
 use App\Livewire\Autenticacion\Login as ClubLogin;
 use App\Livewire\Daypass\Index as ClubDaypass;
+use App\Livewire\Eventos\Calificar as ClubRating;
 use App\Livewire\Eventos\Detalle as ClubEvent;
-use App\Livewire\MisEventos\Calificar as ClubRating;
-use App\Livewire\MisEventos\ListMisEventos as ClubMyEvents;
-use App\Livewire\MisEventos\Qr as EventQr;
-use App\Livewire\MisReservas\ListMisReservas as ClubMyReservations;
-use App\Livewire\MisReservas\Qr as ReservationQr;
+use App\Livewire\Eventos\ListMisEventos as ClubMyEvents;
+use App\Livewire\Eventos\Qr as EventQr;
 use App\Livewire\Notificaciones\ListNotificaciones as ClubNotifications;
 use App\Livewire\Perfil\Index as ClubHome;
 use App\Livewire\Perfil\Qr as ProfileQr;
 use App\Livewire\Reservas\Formulario as ClubReservation;
+use App\Livewire\Reservas\ListMisReservas as ClubMyReservations;
 use App\Livewire\Reservas\ListReservasPrivadas as ClubPrivateSpaces;
-use App\Livewire\Wallets\Movimientos\ListMovimientos as ClubWallet;
+use App\Livewire\Reservas\Qr as ReservationQr;
+use App\Livewire\Wallets\ListMovimientos as ClubWallet;
 use App\Livewire\Wallets\Qr as WalletQr;
 use App\Services\ClubSession;
 use App\Services\EspacioService;
@@ -1222,8 +1222,8 @@ class ClubWorkflowTest extends TestCase
             $this->inscription(['status' => 4]),
         ]])]);
 
-        Livewire::test(ReservationQr::class, ['id' => 81])->assertViewIs('livewire.mis-reservas.qr');
-        Livewire::test(EventQr::class, ['id' => 71])->assertViewIs('livewire.mis-eventos.qr');
+        Livewire::test(ReservationQr::class, ['id' => 81])->assertViewIs('livewire.reservas.qr');
+        Livewire::test(EventQr::class, ['id' => 71])->assertViewIs('livewire.eventos.qr');
         Livewire::test(ProfileQr::class)->assertViewIs('livewire.perfil.qr');
         Livewire::test(WalletQr::class)->assertViewIs('livewire.wallets.qr');
     }

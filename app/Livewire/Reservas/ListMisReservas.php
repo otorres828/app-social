@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Livewire\MisReservas;
+namespace App\Livewire\Reservas;
 
 use App\Livewire\Compartido\ClubPage;
 use App\Services\ReservaService;
@@ -36,6 +36,6 @@ class ListMisReservas extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.mis-reservas.list-mis-reservas');
+        return view('livewire.reservas.list-mis-reservas');
     }
 }
