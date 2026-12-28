@@ -84,6 +84,7 @@
                     @if (in_array($status, [1,4], true))
 
                         <button
+                            data-club-online-only
                             x-data
                             @click="$dispatch('club-confirm', { message: '¿Cancelar la asistencia a este evento y el acceso de tus invitados?', action: () => $wire.cancel({{ (int) $event['evento_id'] }}) })"
                             wire:loading.attr="disabled"

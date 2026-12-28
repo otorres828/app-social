@@ -28,6 +28,7 @@ use BaconQrCode\Writer;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
@@ -42,6 +43,7 @@ class ClubWorkflowTest extends TestCase
         config(['socialclub.api_url' => 'https://club.test/api', 'app.url' => 'http://localhost']);
         $this->withoutVite();
         $this->freezeTime();
+        Storage::fake('local');
         Http::preventStrayRequests();
     }
 

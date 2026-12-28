@@ -42,6 +42,24 @@ body {
     min-height: 100dvh;
 }
 
+.club-offline-banner {
+    margin: 0;
+    padding: 7px 14px;
+    background: #14383b;
+    color: #c5d9d8;
+    font-size: 11px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.club-is-offline [data-club-online-only],
+.club-is-offline [wire\:click],
+.club-is-offline form[wire\:submit] button[type="submit"],
+.club-is-offline a[data-club-online-link] {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
 html:has(.club-pull-refresh), body:has(.club-pull-refresh) {
     overscroll-behavior-y: contain;
 }

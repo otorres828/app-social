@@ -31,6 +31,7 @@ class ClubSession
         ])->fails()) {
             throw new ClubException('La respuesta de inicio de sesión está incompleta. Intenta nuevamente.');
         }
+        app(ClubOfflineStore::class)->clear();
         session()->forget('club');
         session()->regenerate(true);
         session()->put('club', [
@@ -45,6 +46,7 @@ class ClubSession
         $this->qrToken('profile', $partner);
         $this->qrToken('wallet', $partner);
         $this->profile($partner);
+        app(ClubOfflineStore::class)->persistSession();
     }
 
     /**
@@ -194,10 +196,12 @@ class ClubSession
                 session()->forget('club.qr_cache.'.$kind.'.'.$id);
             }
         }
+        app(ClubOfflineStore::class)->reconcileQrAccess($kind, $allowedIds);
     }
 
     public function logout(): void
     {
+        app(ClubOfflineStore::class)->clear();
         session()->invalidate();
         session()->regenerateToken();
     }

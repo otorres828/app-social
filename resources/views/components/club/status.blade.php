@@ -7,8 +7,6 @@
     aria-live="polite"
 >
 
-    <p wire:offline class="club-notice">Sin conexión. Conéctate para consultar y actualizar tus datos.</p>
-
     @if ($notice !== '')
 
         <p role="alert" @class(['club-notice', 'success' => $tone === 'success'])>{{ $notice }}</p>

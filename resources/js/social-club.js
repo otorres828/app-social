@@ -18,9 +18,11 @@ import {
 import {
     installBackNavigation
 } from './back-navigation.js';
+import { installOffline } from './offline.js';
 
 Alpine.data('clubPullRefresh', createPullRefresh);
 Alpine.data('clubConfirmation', createConfirmation);
+installOffline({ document, window, Alpine });
 installLoadingScreen({
     document,
     window,

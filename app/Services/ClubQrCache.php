@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ClubException;
+use App\Exceptions\ClubOfflineException;
 use App\Support\ClubMedia;
 use App\Support\ClubQrCode;
 use Closure;
@@ -22,6 +23,17 @@ class ClubQrCache
     public function remember(string $kind, int $id, Closure $resolve, bool $force = false): array
     {
         $this->session->token();
+        if (! in_array($kind, ['event', 'reservation'], true) || $id < 1) {
+            throw new ClubException('No encontramos este código QR.');
+        }
+        $offline = app(ClubOfflineStore::class);
+        $saved = $offline->get('qr/'.$kind.'/'.$id);
+        if ($offline->offline()) {
+            if ($saved !== null) {
+                return $saved;
+            }
+            throw new ClubOfflineException('Sin conexión. Este QR no está guardado en el dispositivo. Ábrelo con internet para guardarlo.');
+        }
         $key = 'club.qr_cache.'.$kind.'.'.$id;
         $cached = session($key);
         if (! $force && is_array($cached) && ($cached['expires'] ?? 0) > now()->timestamp) {
@@ -36,7 +48,14 @@ class ClubQrCache
         }
         session()->forget($key);
 
-        $card = array_intersect_key($resolve(), array_flip(['name', 'email', 'qr']));
+        try {
+            $card = array_intersect_key($resolve(), array_flip(['name', 'email', 'qr']));
+        } catch (ClubOfflineException $exception) {
+            if ($saved !== null) {
+                return $saved;
+            }
+            throw $exception;
+        }
         $url = ClubMedia::url($card['qr'] ?? null);
         if ($url !== null) {
             $card['qr'] = $this->image($url);
@@ -44,6 +63,10 @@ class ClubQrCache
             $card['qr'] = (string) $card['qr'];
         } else {
             throw new ClubException('No pudimos obtener un código QR válido. Intenta actualizar nuevamente.');
+        }
+
+        if (ClubQrCode::isCode($card['qr']) || str_starts_with($card['qr'], 'data:')) {
+            $offline->put('qr/'.$kind.'/'.$id, $card);
         }
 
         session()->put($key, [

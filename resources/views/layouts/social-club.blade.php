@@ -38,11 +38,25 @@
         @class(['club-app', 'club-reservation-qr-page' => request()->routeIs('club.reservations.qr')])
         data-club-local-pages="{{ json_encode([route('home', absolute: false), route('club.profile.qr', absolute: false), route('club.wallet.qr', absolute: false)]) }}"
         data-club-session-context="{{ app(\App\Services\ClubSession::class)->context() }}"
+        data-club-connection="{{ app(\App\Services\ClubOfflineStore::class)->offline() ? 'offline' : 'unknown' }}"
+        data-club-online-routes="{{ json_encode(['^/eventos/[0-9]+/?$', '^/mis-eventos/[0-9]+/calificar/?$', '^/reservar/.+', '^/mis-reservaciones/[0-9]+/editar/?$', '^/daypass/?$']) }}"
     >
 
         @php ($signedIn = app(\App\Services\ClubSession::class)->authenticated())
 
         @php ($fullAccess = $signedIn && session('club.password_updated'))
+
+        @if ($signedIn)
+
+            <p
+                x-data
+                x-cloak
+                x-show="$store.clubConnection.offline"
+                class="club-offline-banner"
+                role="status"
+            >Sin conexión · Solo ves lo último guardado. Conéctate para actualizar.</p>
+
+        @endif
 
         <main
             id="main-content"

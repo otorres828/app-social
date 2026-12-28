@@ -17,6 +17,7 @@
 
     <form
         x-ref="logout"
+        data-club-offline-allowed
         hidden
         method="POST"
         action="{{ route('club.logout', absolute: false) }}"

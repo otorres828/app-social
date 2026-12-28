@@ -70,6 +70,7 @@
                         >Acceder <img src="{{ asset('assets/socialclub/img/icon/events/qrcode-solid.svg') }}" width="16" height="16" alt=""></a>
 
                         <button
+                            data-club-online-only
                             type="button"
                             x-data
                             @click="$dispatch('club-confirm', { message: '¿Estás seguro de cancelar la reservación?', action: () => $wire.cancel({{ (int) $reservation['id'] }}) })"

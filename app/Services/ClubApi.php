@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ClubException;
+use App\Exceptions\ClubOfflineException;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Arr;
@@ -30,7 +31,20 @@ class ClubApi
                 session()->forget('club.cache.'.$key);
             }
         }
-        $result = $this->request('GET', $path, $parameters);
+        $offline = app(ClubOfflineStore::class);
+        $offlineKey = $offline->responseKey($path, $parameters);
+        try {
+            $result = $this->request('GET', $path, $parameters);
+        } catch (ClubOfflineException $exception) {
+            $saved = $offline->readable($path) ? $offline->get($offlineKey) : null;
+            if ($saved !== null) {
+                return $saved;
+            }
+            throw $exception;
+        }
+        if ($offline->readable($path) && is_array($result['data'] ?? null)) {
+            $offline->put($offlineKey, $result);
+        }
         if (in_array($path, ['events/my-list', 'reservation/list'], true) && is_array($result['data'] ?? null)) {
             $this->session->reconcileQrAccess($path === 'events/my-list' ? 'event' : 'reservation', $result['data']);
         }
@@ -47,6 +61,7 @@ class ClubApi
     public function mutate(string $method, string $path, array $parameters = []): array
     {
         $response = $this->request($method, $path, $parameters);
+        app(ClubOfflineStore::class)->invalidateMutation($path, $parameters);
         $this->session->invalidateData();
 
         return $response;
@@ -73,6 +88,12 @@ class ClubApi
 
     private function request(string $method, string $path, #[\SensitiveParameter] array $parameters, bool $authenticated = true, bool $allowPasswordChange = false): array
     {
+        $offline = app(ClubOfflineStore::class);
+        if ($offline->offline()) {
+            throw new ClubOfflineException($method === 'GET'
+                ? 'Sin conexión. Este contenido todavía no está guardado. Conéctate para cargarlo.'
+                : 'Esta acción necesita internet. Conéctate e intenta nuevamente.');
+        }
         $url = rtrim((string) config('socialclub.api_url'), '/');
         if (! filter_var($url, FILTER_VALIDATE_URL) || parse_url($url, PHP_URL_SCHEME) !== 'https'
             || parse_url($url, PHP_URL_USER) || parse_url($url, PHP_URL_PASS)) {
@@ -86,8 +107,10 @@ class ClubApi
         try {
             $response = $client->send($method, $path, [$method === 'GET' ? 'query' : 'form_params' => $parameters]);
         } catch (ConnectionException) {
-            throw new ClubException('No pudimos conectar con Social Club. Comprueba tu conexión. Si estabas enviando una operación, revisa su estado antes de repetirla.');
+            $offline->connection('offline');
+            throw new ClubOfflineException('No pudimos conectar con Social Club. Comprueba tu conexión. Si estabas enviando una operación, revisa su estado antes de repetirla.');
         }
+        $offline->connection('online');
         if ($response->status() === 401) {
             if ($authenticated) {
                 $this->session->logout();

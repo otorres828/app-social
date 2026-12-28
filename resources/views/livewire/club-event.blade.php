@@ -49,6 +49,7 @@
                 <button
                     x-data
                     @click="$dispatch('club-confirm', { message: '¿Descartar esta reservación?', action: () => $wire.discard() })"
+                    data-club-online-only
                     wire:loading.attr="disabled"
                     class="club-button secondary"
                 >Cancelar</button>
@@ -60,6 +61,7 @@
             <button
                 x-data
                 @click="$dispatch('club-confirm', { message: '¿Cancelar tu participación y el acceso de tus invitados?', action: () => $wire.cancel() })"
+                data-club-online-only
                 wire:loading.attr="disabled"
                 class="club-button secondary"
             >Cancelar participación</button>
