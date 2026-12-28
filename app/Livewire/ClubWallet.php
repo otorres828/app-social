@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Livewire;
+
+use Illuminate\View\View;
+use Livewire\Attributes\Locked;
+
+class ClubWallet extends ClubPage
+{
+    #[Locked]
+    public array $wallet = [];
+
+    #[Locked]
+    public array $card = [];
+
+    public function mount(): void
+    {
+        $this->initializeSession();
+        $this->refreshData();
+    }
+
+    public function refreshData(): void
+    {
+        $this->run(function (): void {
+            $this->wallet = $this->api->data('e-wallet/detail');
+            $this->card = $this->clubSession->qrIdentity();
+        });
+    }
+
+    public function render(): View
+    {
+        $value = $this->wallet['available'] ?? '—';
+        $balance = is_scalar($value) ? (string) $value : '—';
+        $cents = null;
+        if (preg_match('/\A([+-]?[0-9][0-9,]*)<sup>([0-9]{2})<\/sup>\z/', $balance, $matches) === 1) {
+            $balance = $matches[1];
+            $cents = $matches[2];
+        }
+
+        return view('livewire.club-wallet', compact('balance', 'cents'));
+    }
+}

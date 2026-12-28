@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Exceptions\ClubException;
+use App\Services\ClubReservations;
+use Illuminate\View\View;
+use Livewire\Attributes\Locked;
+
+class ClubDaypass extends ClubPage
+{
+    #[Locked]
+    public array $partner = [];
+
+    #[Locked]
+    public array $reservations = [];
+
+    #[Locked]
+    public array $registers = [];
+
+    #[Locked]
+    public array $categories = [];
+
+    public string $reservation = '';
+
+    public string $register_name = '';
+
+    public string $register_category = '';
+
+    public string $name = '';
+
+    public string $phone_number = '';
+
+    public string $email = '';
+
+    public function mount(): void
+    {
+        $this->initializeSession();
+        $this->refreshData();
+    }
+
+    public function refreshData(): void
+    {
+        $this->run(function (): void {
+            $this->eligible();
+            $this->reservations = array_values(array_filter($this->api->data('reservation/list'),
+                fn (array $item): bool => (int) $item['status'] === 1 && (int) ($item['available'] ?? 0) > 0));
+            $this->registers = $this->api->get('partner/registers');
+            $this->categories = $this->api->get('partner/daypass-categories');
+        });
+    }
+
+    public function save(): void
+    {
+        $this->run(function (): void {
+            $this->eligible();
+            $this->validate([
+                'reservation' => ['required', 'integer', 'min:1'],
+                'register_name' => ['nullable', 'string', 'max:500'],
+                'register_category' => ['nullable', 'integer'],
+                'name' => ['required_without:register_name', 'nullable', 'string', 'max:255'],
+                'phone_number' => ['required_without:register_name', 'nullable', 'string', 'max:30', 'regex:/^[+0-9 ()-]+$/'],
+                'email' => ['required_without:register_name', 'nullable', 'email', 'max:255'],
+            ]);
+            $reservation = app(ClubReservations::class)->mine((int) $this->reservation);
+            if ((int) $reservation['status'] !== 1 || (int) ($reservation['available'] ?? 0) < 1) {
+                throw new ClubException('Debes contar con una reservación confirmada con invitados disponibles.');
+            }
+            if ($this->register_name !== '') {
+                $known = collect($this->api->get('partner/registers'))->contains(
+                    fn (array $item): bool => ($item['name'].' ('.$item['email'].')') === $this->register_name);
+                if (! $known) {
+                    throw new ClubException('Selecciona un invitado del buscador o captura sus datos completos.');
+                }
+            }
+            $categories = $this->api->get('partner/daypass-categories');
+            if ($categories !== [] && ! collect($categories)->contains(fn (array $item): bool => (string) $item['id'] === $this->register_category)) {
+                throw new ClubException('Selecciona un tipo de invitado válido.');
+            }
+            $this->api->mutate('POST', 'partner/daypass-register', [
+                'reservation' => $this->reservation,
+                'register_name' => $this->register_name,
+                'register_category' => $this->register_category,
+                'name' => $this->name, 'phone_number' => $this->phone_number, 'email' => $this->email,
+            ]);
+            session()->flash('club_success', 'Se ha enviado el Daypass.');
+            $this->redirectRoute('home', absolute: false, navigate: true);
+        });
+    }
+
+    private function eligible(): void
+    {
+        if (! $this->clubSession->isDaypass()) {
+            throw new ClubException('Esta función requiere una cuenta Daypass.');
+        }
+        $this->partner = $this->api->data('partner/daypass');
+        if (! ($this->partner['canGenerate'] ?? false)) {
+            throw new ClubException('No tienes Daypass disponibles para enviar.');
+        }
+    }
+
+    public function render(): View
+    {
+        return view('livewire.club-daypass');
+    }
+}

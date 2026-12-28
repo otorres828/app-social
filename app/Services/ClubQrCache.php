@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\ClubException;
+use App\Support\ClubMedia;
+use App\Support\ClubQrCode;
+use Closure;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Http;
+
+class ClubQrCache
+{
+    public function __construct(private ClubSession $session) {}
+
+    /**
+     * @param  Closure(): array<string, mixed>  $resolve
+     * @return array<string, mixed>
+     */
+    public function remember(string $kind, int $id, Closure $resolve, bool $force = false): array
+    {
+        $this->session->token();
+        $key = 'club.qr_cache.'.$kind.'.'.$id;
+        $cached = session($key);
+        if (! $force && is_array($cached) && ($cached['expires'] ?? 0) > now()->timestamp) {
+            try {
+                $card = Crypt::decrypt($cached['value']);
+                if (is_array($card)) {
+                    return $card;
+                }
+            } catch (DecryptException) {
+                session()->forget($key);
+            }
+        }
+        session()->forget($key);
+
+        $card = array_intersect_key($resolve(), array_flip(['name', 'email', 'qr']));
+        $url = ClubMedia::url($card['qr'] ?? null);
+        if ($url !== null) {
+            $card['qr'] = $this->image($url);
+        } elseif (ClubQrCode::isCode($card['qr'] ?? null)) {
+            $card['qr'] = (string) $card['qr'];
+        } else {
+            throw new ClubException('No pudimos obtener un código QR válido. Intenta actualizar nuevamente.');
+        }
+
+        session()->put($key, [
+            'expires' => now()->timestamp + max(1, (int) config('socialclub.qr_ttl', 300)),
+            'value' => Crypt::encrypt($card),
+        ]);
+        $entries = session('club.qr_cache.'.$kind, []);
+        session()->put('club.qr_cache.'.$kind, array_slice($entries, -20, preserve_keys: true));
+
+        return $card;
+    }
+
+    private function image(string $url): string
+    {
+        if (str_starts_with($url, 'data:')) {
+            return $url;
+        }
+        if (parse_url($url, PHP_URL_HOST) !== parse_url(config('socialclub.api_url'), PHP_URL_HOST)
+            || (parse_url($url, PHP_URL_PORT) ?? 443) !== (parse_url(config('socialclub.api_url'), PHP_URL_PORT) ?? 443)
+            || parse_url($url, PHP_URL_USER) !== null || parse_url($url, PHP_URL_PASS) !== null) {
+            return $url;
+        }
+
+        try {
+            $response = Http::accept('image/png,image/jpeg,image/webp,image/gif')
+                ->connectTimeout(3)->timeout(5)->withoutRedirecting()->get($url);
+        } catch (ConnectionException) {
+            return $url;
+        }
+        if (! $response->successful()) {
+            return $url;
+        }
+
+        $image = $response->body();
+        if ($image === '' || strlen($image) > 262144) {
+            return $url;
+        }
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($image);
+        if (! in_array($mime, ['image/png', 'image/jpeg', 'image/webp', 'image/gif'], true)) {
+            return $url;
+        }
+
+        return 'data:'.$mime.';base64,'.base64_encode($image);
+    }
+}

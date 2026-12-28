@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Livewire\Perfil;
+
+use App\Exceptions\ClubException;
+use App\Livewire\ClubPage;
+use Illuminate\View\View;
+use Livewire\Attributes\Locked;
+
+class Qr extends ClubPage
+{
+    #[Locked]
+    public array $card = [];
+
+    public function mount(): void
+    {
+        $this->initializeSession();
+        $this->refreshData();
+    }
+
+    public function refreshData(): void
+    {
+        $this->card = [];
+        $this->run(function (): void {
+            $this->clubSession->token();
+            if ($this->clubSession->qrToken('profile') === null) {
+                throw new ClubException('Vuelve a iniciar sesión para cargar tu código QR.');
+            }
+            $this->card = $this->clubSession->qrIdentity() + ['name' => '', 'email' => ''];
+        });
+    }
+
+    public function render(): View
+    {
+        return view('livewire.perfil.qr');
+    }
+}
