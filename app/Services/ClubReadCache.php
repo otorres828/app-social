@@ -12,8 +12,8 @@ class ClubReadCache
     public function __construct(private ClubSession $session, private ClubOfflineStore $store) {}
 
     /**
-     * @param Closure(): array<mixed> $resolve
-     * @param array<string, mixed> $parameters
+     * @param  Closure(): array<mixed>  $resolve
+     * @param  array<string, mixed>  $parameters
      * @return array<mixed>
      */
     public function remember(string $resource, Closure $resolve, bool $offline = false, int $ttl = 0, array $parameters = []): array

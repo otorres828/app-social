@@ -3,7 +3,6 @@
 namespace App\Livewire;
 
 use App\Services\PerfilService;
-
 use Illuminate\View\View;
 
 class ClubPassword extends ClubPage

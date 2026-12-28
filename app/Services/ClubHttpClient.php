@@ -12,6 +12,13 @@ class ClubHttpClient
 {
     public function __construct(private ClubSession $session, private ClubOfflineStore $offline) {}
 
+    public function requireConnection(): void
+    {
+        if ($this->offline->offline()) {
+            throw new ClubOfflineException('Esta acción necesita internet. Conéctate e intenta nuevamente.');
+        }
+    }
+
     /** @return array<string, mixed> */
     public function data(string $path, array $parameters = []): array
     {

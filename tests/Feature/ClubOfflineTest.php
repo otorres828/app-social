@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Exceptions\ClubException;
 use App\Exceptions\ClubOfflineException;
-use App\Services\ClubApi;
 use App\Services\ClubOfflineStore;
 use App\Services\ClubSession;
+use App\Services\EventoService;
+use App\Services\ReservaService;
+use App\Services\WalletService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -35,19 +37,19 @@ class ClubOfflineTest extends TestCase
         ]);
     }
 
-    #[TestWith(['e-wallet/detail'])]
-    #[TestWith(['reservation/list'])]
-    #[TestWith(['events/my-list'])]
-    #[TestWith(['events/upcoming'])]
-    public function test_last_loaded_data_survives_cache_expiry_without_an_api_request(string $path): void
+    #[TestWith([WalletService::class, 'detail'])]
+    #[TestWith([ReservaService::class, 'all'])]
+    #[TestWith([EventoService::class, 'all'])]
+    #[TestWith([EventoService::class, 'upcoming'])]
+    public function test_last_loaded_data_survives_cache_expiry_without_an_api_request(string $service, string $method): void
     {
         Http::fake(['https://club.test/api/*' => Http::response(['data' => []])]);
-        $expected = app(ClubApi::class)->get($path);
+        $expected = app($service)->{$method}();
         session()->forget('club.cache');
         $this->travel(2)->days();
         request()->headers->set('X-Club-Offline', '1');
 
-        $this->assertSame($expected, app(ClubApi::class)->get($path));
+        $this->assertSame($expected, app($service)->{$method}());
         Http::assertSentCount(1);
     }
 
@@ -61,11 +63,11 @@ class ClubOfflineTest extends TestCase
 
             return Http::response(['data' => ['available' => '900']]);
         });
-        $api = app(ClubApi::class);
-        $expected = $api->get('e-wallet/detail');
+        $wallet = app(WalletService::class);
+        $expected = $wallet->detail();
         $fail = true;
 
-        $this->assertSame($expected, $api->get('e-wallet/detail'));
+        $this->assertSame($expected, $wallet->detail());
         $this->assertTrue(app(ClubOfflineStore::class)->offline());
     }
 
@@ -93,11 +95,11 @@ class ClubOfflineTest extends TestCase
         Http::fake(function () use (&$failure, $status) {
             return $failure ? Http::response([], $status) : Http::response(['data' => ['available' => '900']]);
         });
-        app(ClubApi::class)->get('e-wallet/detail');
+        app(WalletService::class)->detail();
         $failure = true;
 
         try {
-            app(ClubApi::class)->get('e-wallet/detail');
+            app(WalletService::class)->detail();
             $this->fail('An API authorization error was hidden by the offline copy.');
         } catch (ClubException $exception) {
             $this->assertSame($status === 401, $exception->reauthenticate);
@@ -201,14 +203,14 @@ class ClubOfflineTest extends TestCase
         Http::assertSentCount(str_starts_with($qr, 'https:') ? 2 : 1);
     }
 
-    #[TestWith(['reservation/cancel'])]
-    #[TestWith(['events/cancel'])]
-    #[TestWith(['events/reserve'])]
-    public function test_offline_mutations_never_reach_the_api(string $path): void
+    #[TestWith([ReservaService::class, 'cancel', [81]])]
+    #[TestWith([EventoService::class, 'cancel', [31]])]
+    #[TestWith([EventoService::class, 'reserve', [31, 0]])]
+    public function test_offline_mutations_never_reach_the_api(string $service, string $method, array $parameters): void
     {
         request()->headers->set('X-Club-Offline', '1');
         try {
-            app(ClubApi::class)->mutate('POST', $path, ['id' => 81]);
+            app($service)->{$method}(...$parameters);
             $this->fail('Offline mutation was accepted.');
         } catch (ClubOfflineException $exception) {
             $this->assertStringContainsString('necesita internet', $exception->getMessage());
@@ -258,9 +260,12 @@ class ClubOfflineTest extends TestCase
         $store->put($key, ['data' => [['id' => 81, 'status' => 1], ['id' => 82, 'status' => 1]]]);
         $store->put('qr/reservation/81', ['qr' => '00001234']);
         $store->put('qr/reservation/82', ['qr' => '00005678']);
-        Http::fake(['https://club.test/api/reservation/cancel' => Http::response([], 204)]);
+        Http::fake([
+            'https://club.test/api/reservation/list' => Http::response(['data' => [['id' => 81, 'status' => 1], ['id' => 82, 'status' => 1]]]),
+            'https://club.test/api/reservation/cancel' => Http::response([], 204),
+        ]);
 
-        app(ClubApi::class)->mutate('PUT', 'reservation/cancel', ['id' => 81]);
+        app(ReservaService::class)->cancel(81);
 
         $this->assertNull($store->get('qr/reservation/81'));
         $this->assertSame(['qr' => '00005678'], $store->get('qr/reservation/82'));

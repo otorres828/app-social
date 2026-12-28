@@ -3,7 +3,6 @@
 namespace App\Livewire;
 
 use App\Services\EspacioService;
-
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 

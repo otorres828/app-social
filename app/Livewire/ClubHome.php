@@ -3,9 +3,7 @@
 namespace App\Livewire;
 
 use App\Services\DaypassService;
-
 use App\Services\PerfilService;
-
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 

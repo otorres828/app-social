@@ -19,8 +19,10 @@ use App\Livewire\Eventos\Qr as EventQr;
 use App\Livewire\Perfil\Qr as ProfileQr;
 use App\Livewire\Reservas\Qr as ReservationQr;
 use App\Livewire\Wallets\Qr as WalletQr;
-use App\Services\ClubApi;
 use App\Services\ClubSession;
+use App\Services\EspacioService;
+use App\Services\EventoService;
+use App\Services\ReservaService;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -580,13 +582,13 @@ class ClubWorkflowTest extends TestCase
     {
         $this->identify();
         $this->fakeApi();
-        $api = app(ClubApi::class);
-        $api->data('spaces/common', ttl: 300);
-        $api->data('spaces/common', ttl: 300);
+        $spaces = app(EspacioService::class);
+        $spaces->common(ttl: 300);
+        $spaces->common(ttl: 300);
         Http::assertSentCount(1);
 
         $this->travel(301)->seconds();
-        $api->data('spaces/common', ttl: 300);
+        $spaces->common(ttl: 300);
         Http::assertSentCount(2);
 
         $this->post('/salir')->assertRedirect('/login')->assertSessionMissing('club');
@@ -596,13 +598,13 @@ class ClubWorkflowTest extends TestCase
     {
         $this->identify();
         $this->fakeApi(['https://club.test/api/reservation/cancel' => Http::response([])]);
-        $api = app(ClubApi::class);
-        $api->data('spaces/common', ttl: 300);
+        $spaces = app(EspacioService::class);
+        $spaces->common(ttl: 300);
 
-        $api->mutate('PUT', 'reservation/cancel', ['id' => 81]);
-        $api->data('spaces/common', ttl: 300);
+        app(ReservaService::class)->cancel(81);
+        $spaces->common(ttl: 300);
 
-        Http::assertSentCount(3);
+        Http::assertSentCount(4);
     }
 
     public function test_profile_escapes_external_names_and_does_not_expose_session_token(): void
@@ -1134,17 +1136,18 @@ class ClubWorkflowTest extends TestCase
         $this->fakeApi([
             'https://club.test/api/reservation/list' => Http::sequence()
                 ->push(['data' => [$this->reservation()]])
+                ->push(['data' => [$this->reservation()]])
                 ->push(['data' => [$this->reservation(['status' => 3])]]),
             'https://club.test/api/reservation/cancel' => Http::response([]),
         ]);
 
         $this->get('/mis-reservaciones/81/qr')->assertOk();
-        app(ClubApi::class)->mutate('PUT', 'reservation/cancel', ['id' => 81]);
+        app(ReservaService::class)->cancel(81);
         $this->assertNull(session('club.qr_cache'));
         $this->get('/mis-reservaciones/81/qr')->assertOk()->assertSee('Esta reservación ya no permite acceso.')
             ->assertDontSee('src="data:image/png', false);
 
-        Http::assertSentCount(5);
+        Http::assertSentCount(6);
     }
 
     public function test_a_fresh_event_list_removes_cached_access_when_confirmation_is_revoked(): void
@@ -1156,7 +1159,7 @@ class ClubWorkflowTest extends TestCase
             ->push(['data' => [$this->inscription(['status' => 3])]])]);
 
         $this->get('/mis-eventos/71/qr')->assertOk();
-        app(ClubApi::class)->data('events/my-list');
+        app(EventoService::class)->all();
         $this->assertNull(session('club.qr_cache.event.71'));
         $this->get('/mis-eventos/71/qr')->assertOk()->assertSee('Necesitas una inscripción confirmada');
 
@@ -1287,7 +1290,7 @@ class ClubWorkflowTest extends TestCase
         $this->identify(updated: false);
 
         try {
-            app(ClubApi::class)->mutate('PUT', 'events/confirm', ['id' => 31]);
+            app(EventoService::class)->confirmPending(31);
             $this->fail('An account with its initial password must not confirm events.');
         } catch (ClubException $exception) {
             $this->assertTrue($exception->changePassword);

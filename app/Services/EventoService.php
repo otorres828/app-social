@@ -17,7 +17,6 @@ class EventoService
         private ClubQrCache $qrCache,
     ) {}
 
-
     public function all(): array
     {
         return $this->cache->remember('events/my-list', function (): array {
@@ -55,6 +54,7 @@ class EventoService
 
     public function confirm(int $eventId): void
     {
+        $this->http->requireConnection();
         $event = $this->mine($eventId);
         if ((int) $event['status'] !== 1 || ! ($event['confirmado'] ?? false)) {
             throw new ClubException('Esta inscripción todavía no puede confirmarse.');
@@ -114,6 +114,7 @@ class EventoService
 
     public function cancel(int $eventId): void
     {
+        $this->http->requireConnection();
         $event = $this->mine($eventId);
         if (! in_array((int) $event['status'], [1, 4], true)) {
             throw new ClubException('Esta inscripción ya no puede cancelarse.');

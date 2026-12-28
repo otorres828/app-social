@@ -2,9 +2,8 @@
 
 namespace App\Livewire;
 
-use App\Services\NotificacionService;
-
 use App\Exceptions\ClubException;
+use App\Services\NotificacionService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 

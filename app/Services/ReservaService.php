@@ -18,7 +18,6 @@ class ReservaService
         private ClubQrCache $qrCache,
     ) {}
 
-
     public function all(): array
     {
         return $this->cache->remember('reservation/list', function (): array {
@@ -126,6 +125,7 @@ class ReservaService
 
     public function cancel(int $id): void
     {
+        $this->http->requireConnection();
         $reservation = $this->mine($id);
         if (in_array((int) $reservation['status'], [3, 6, 7, 11], true)) {
             throw new ClubException('Esta reservación ya no puede cancelarse.');
