@@ -33,10 +33,19 @@ class Qr extends ClubPage
     {
         $this->card = [];
         $this->run(function () use ($force): void {
+            $loaded = app(ClubReservations::class)->loadedQr($this->recordId, $force);
+            if ($loaded !== null) {
+                $this->card = $loaded;
+
+                return;
+            }
             $this->card = app(ClubQrCache::class)->remember('reservation', $this->recordId, function (): array {
                 $reservation = app(ClubReservations::class)->mine($this->recordId);
                 if (in_array((int) $reservation['status'], [3, 6, 7, 11], true)) {
                     throw new ClubException('Esta reservación ya no permite acceso.');
+                }
+                if (array_key_exists('qr', $reservation)) {
+                    return app(ClubReservations::class)->loadedQr($this->recordId) ?? [];
                 }
 
                 return $this->api->data('reservation/qr', ['id' => $this->recordId]);

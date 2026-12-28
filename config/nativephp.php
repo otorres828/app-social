@@ -344,6 +344,7 @@ return [
         'storage/framework/sessions',
         'storage/framework/cache',
         'storage/framework/testing',
+        'storage/app/private/socialclub-offline',
         'storage/logs',
     ],
 

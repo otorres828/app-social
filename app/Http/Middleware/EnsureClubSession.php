@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\ClubSession;
 use App\Services\ClubOfflineStore;
+use App\Services\ClubSession;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;

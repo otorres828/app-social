@@ -56,14 +56,7 @@ class ClubQrCache
             }
             throw $exception;
         }
-        $url = ClubMedia::url($card['qr'] ?? null);
-        if ($url !== null) {
-            $card['qr'] = $this->image($url);
-        } elseif (ClubQrCode::isCode($card['qr'] ?? null)) {
-            $card['qr'] = (string) $card['qr'];
-        } else {
-            throw new ClubException('No pudimos obtener un código QR válido. Intenta actualizar nuevamente.');
-        }
+        $card = $this->prepare($card);
 
         if (ClubQrCode::isCode($card['qr']) || str_starts_with($card['qr'], 'data:')) {
             $offline->put('qr/'.$kind.'/'.$id, $card);
@@ -75,6 +68,25 @@ class ClubQrCache
         ]);
         $entries = session('club.qr_cache.'.$kind, []);
         session()->put('club.qr_cache.'.$kind, array_slice($entries, -20, preserve_keys: true));
+
+        return $card;
+    }
+
+    /**
+     * @param  array<string, mixed>  $card
+     * @return array<string, mixed>
+     */
+    public function prepare(array $card): array
+    {
+        $card = array_intersect_key($card, array_flip(['name', 'email', 'qr']));
+        $url = ClubMedia::url($card['qr'] ?? null);
+        if ($url !== null) {
+            $card['qr'] = $this->image($url);
+        } elseif (ClubQrCode::isCode($card['qr'] ?? null)) {
+            $card['qr'] = (string) $card['qr'];
+        } else {
+            throw new ClubException('No pudimos obtener un código QR válido. Intenta actualizar nuevamente.');
+        }
 
         return $card;
     }

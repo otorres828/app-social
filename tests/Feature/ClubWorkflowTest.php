@@ -769,6 +769,73 @@ class ClubWorkflowTest extends TestCase
         Http::assertSent(fn (Request $request): bool => $request->url() === 'https://club.test/partners/access.123%201700000000.png');
     }
 
+    #[TestWith(['000012345678'])]
+    #[TestWith([0])]
+    #[TestWith(['https://club.test/partners/access.123 1700000000.png'])]
+    public function test_reservation_list_provides_qr_without_another_request_when_access_is_opened(string|int $qr): void
+    {
+        $this->identify();
+        $this->fakeApi(['https://club.test/api/reservation/list' => Http::response(['data' => [
+            $this->reservation(['qr' => $qr]),
+        ]])]);
+
+        $this->get('/mis-reservaciones')->assertOk();
+        $requests = is_string($qr) && str_starts_with($qr, 'https:') ? 2 : 1;
+        Http::assertSentCount($requests);
+        $this->travel(2)->days();
+        $this->get('/mis-reservaciones/81/qr')->assertOk()->assertSee('Muestra tu código QR al entrar')
+            ->assertSee('Socia de prueba')->assertSee('src="data:image/', false);
+        $this->get('/mis-reservaciones/81/qr')->assertOk()->assertSee('src="data:image/', false);
+
+        Http::assertSentCount($requests);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/reservation/qr'));
+    }
+
+    public function test_direct_reservation_qr_loads_only_the_list_when_it_contains_a_code(): void
+    {
+        $this->identify();
+        $this->fakeApi(['https://club.test/api/reservation/list' => Http::response(['data' => [
+            $this->reservation(['qr' => '000012345678']),
+        ]])]);
+
+        $this->get('/mis-reservaciones/81/qr')->assertOk()->assertSee('src="data:image/svg+xml;base64,', false);
+
+        Http::assertSentCount(1);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/reservation/qr'));
+    }
+
+    public function test_refreshing_reservations_updates_inline_qr_and_revokes_cancelled_access(): void
+    {
+        $this->identify();
+        $this->fakeApi(['https://club.test/api/reservation/list' => Http::sequence()
+            ->push(['data' => [$this->reservation(['qr' => 'FIRST-QR'])]])
+            ->push(['data' => [$this->reservation(['qr' => 'SECOND-QR'])]])
+            ->push(['data' => [$this->reservation(['qr' => 'SECOND-QR', 'status' => 3])]])]);
+        $this->get('/mis-reservaciones')->assertOk();
+
+        Livewire::test(ReservationQr::class, ['id' => 81])->assertSet('card.qr', 'FIRST-QR')
+            ->call('refreshData')->assertSet('card.qr', 'SECOND-QR');
+        $this->get('/mis-reservaciones')->assertOk();
+        $this->get('/mis-reservaciones/81/qr')->assertOk()->assertSee('Esta reservación ya no permite acceso.')
+            ->assertDontSee('src="data:image/', false);
+
+        Http::assertSentCount(3);
+    }
+
+    public function test_invalid_inline_qr_is_not_replaced_with_an_old_cached_access_or_an_extra_api_call(): void
+    {
+        $this->identify();
+        $this->fakeApi(['https://club.test/api/reservation/list' => Http::sequence()
+            ->push(['data' => [$this->reservation(['qr' => 'FIRST-QR'])]])
+            ->push(['data' => [$this->reservation(['qr' => 'javascript:alert(1)'])]])]);
+        $this->get('/mis-reservaciones/81/qr')->assertOk()->assertSee('src="data:image/', false);
+        $this->get('/mis-reservaciones')->assertOk();
+        $this->get('/mis-reservaciones/81/qr')->assertOk()->assertSee('No pudimos obtener un código QR válido.')
+            ->assertDontSee('src="data:image/', false);
+
+        Http::assertSentCount(2);
+    }
+
     #[TestWith(['/mis-reservaciones/81/qr'])]
     #[TestWith(['/mis-eventos/71/qr'])]
     public function test_reopening_an_access_qr_uses_the_cached_image_without_external_requests(string $path): void

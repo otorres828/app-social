@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Exceptions\ClubException;
 use App\Exceptions\ClubOfflineException;
 use App\Services\ClubApi;
 use App\Services\ClubOfflineStore;
@@ -68,6 +69,47 @@ class ClubOfflineTest extends TestCase
         $this->assertTrue(app(ClubOfflineStore::class)->offline());
     }
 
+    #[TestWith(['/monedero', 'e-wallet/detail', ['available' => '900', 'movements' => [['concept' => 'Movimiento guardado']]], 'Movimiento guardado'])]
+    #[TestWith(['/mis-reservaciones', 'reservation/list', [['id' => 81, 'status' => 1, 'space_name' => 'Reserva guardada']], 'Reserva guardada'])]
+    #[TestWith(['/mis-eventos', 'events/my-list', [['id' => 71, 'evento_id' => 91, 'status' => 4, 'nombre' => 'Inscripción guardada']], 'Inscripción guardada'])]
+    #[TestWith(['/eventos', 'events/upcoming', [['id' => 91, 'status' => 1, 'nombre' => 'Evento guardado']], 'Evento guardado'])]
+    public function test_offline_screens_render_the_last_loaded_history(string $route, string $endpoint, array $data, string $text): void
+    {
+        Http::fake(['https://club.test/api/'.$endpoint => Http::response(['data' => $data])]);
+        $this->get($route)->assertOk()->assertSee($text);
+        session()->forget('club.cache');
+
+        $this->withHeader('X-Club-Offline', '1')->get($route)->assertOk()->assertSee($text)
+            ->assertHeader('X-Club-Connection', 'offline')->assertSee('Solo ves lo último guardado');
+
+        Http::assertSentCount(1);
+    }
+
+    #[TestWith([401])]
+    #[TestWith([403])]
+    public function test_authentication_and_permission_errors_are_not_hidden_by_saved_data(int $status): void
+    {
+        $failure = false;
+        Http::fake(function () use (&$failure, $status) {
+            return $failure ? Http::response([], $status) : Http::response(['data' => ['available' => '900']]);
+        });
+        app(ClubApi::class)->get('e-wallet/detail');
+        $failure = true;
+
+        try {
+            app(ClubApi::class)->get('e-wallet/detail');
+            $this->fail('An API authorization error was hidden by the offline copy.');
+        } catch (ClubException $exception) {
+            $this->assertSame($status === 401, $exception->reauthenticate);
+            $this->assertFalse(app(ClubOfflineStore::class)->offline());
+        }
+        if ($status === 401) {
+            $this->assertSame([], Storage::disk('local')->allFiles());
+            $this->assertFalse(app(ClubSession::class)->authenticated());
+        }
+        Http::assertSentCount(2);
+    }
+
     #[TestWith(['/mis-reservaciones/81/qr', 'reservation/list', 'reservation/qr', ['id' => 81, 'status' => 1]])]
     #[TestWith(['/mis-eventos/71/qr', 'events/my-list', 'events/qr', ['id' => 71, 'evento_id' => 91, 'status' => 4]])]
     public function test_downloaded_qr_survives_reopening_the_native_app_offline(string $route, string $list, string $qr, array $record): void
@@ -111,6 +153,29 @@ class ClubOfflineTest extends TestCase
             ->assertOk()->assertSee('data:image/svg+xml;base64,', false);
         $this->get('/mis-reservaciones/82/qr')->assertOk()->assertSee('Este QR no está guardado');
         Http::assertSentCount(2);
+    }
+
+    #[TestWith(['000012345678'])]
+    #[TestWith(['https://club.test/access.png'])]
+    public function test_loading_reservation_history_is_enough_to_open_its_qr_offline_after_restart(string $qr): void
+    {
+        config(['nativephp-internal.running' => true]);
+        $this->identify();
+        $image = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1cAAAAASUVORK5CYII=';
+        Http::fake([
+            'https://club.test/api/reservation/list' => Http::response(['data' => [
+                ['id' => 81, 'status' => 1, 'space_name' => 'Reserva guardada', 'qr' => $qr],
+            ]]),
+            'https://club.test/access.png' => Http::response(base64_decode($image), 200, ['Content-Type' => 'image/png']),
+        ]);
+        $this->get('/mis-reservaciones')->assertOk();
+        session()->invalidate();
+        $this->travel(3)->days();
+
+        $this->withHeader('X-Club-Offline', '1')->get('/mis-reservaciones/81/qr')->assertOk()
+            ->assertSee('src="data:image/', false)->assertSee('Muestra tu código QR al entrar');
+
+        Http::assertSentCount(str_starts_with($qr, 'https:') ? 2 : 1);
     }
 
     #[TestWith(['reservation/cancel'])]

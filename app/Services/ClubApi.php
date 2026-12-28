@@ -42,6 +42,20 @@ class ClubApi
             }
             throw $exception;
         }
+        if ($path === 'reservation/list' && is_array($result['data'] ?? null)) {
+            foreach ($result['data'] as &$reservation) {
+                if (! is_array($reservation) || ! array_key_exists('qr', $reservation)
+                    || in_array((int) ($reservation['status'] ?? -1), [-1, 3, 6, 7, 11], true)) {
+                    continue;
+                }
+                try {
+                    $reservation['qr'] = app(ClubQrCache::class)->prepare(['qr' => $reservation['qr']])['qr'];
+                } catch (ClubException) {
+                    $reservation['qr'] = null;
+                }
+            }
+            unset($reservation);
+        }
         if ($offline->readable($path) && is_array($result['data'] ?? null)) {
             $offline->put($offlineKey, $result);
         }

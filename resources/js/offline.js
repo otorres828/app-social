@@ -2,7 +2,11 @@
  * Mantiene el aviso sin conexión y bloquea operaciones que necesitan internet.
  */
 
-export function installOffline({ document, window, Alpine }) {
+export function installOffline({
+    document,
+    window,
+    Alpine
+}) {
     const state = {
         disconnected: window.navigator.onLine === false,
         unavailable: document.body?.dataset.clubConnection === 'offline',
@@ -34,13 +38,17 @@ export function installOffline({ document, window, Alpine }) {
     const stop = (event) => {
         if (!connection().offline) return;
         const control = event.target.closest('[data-club-online-only], [wire\\:click], a[href]');
-        if (!control || (!control.hasAttribute('data-club-online-only') && !control.hasAttribute('wire:click') && !blockedUrl(control.href))) return;
+        const mutation = control?.hasAttribute('data-club-online-only') || control?.hasAttribute('wire:click');
+        if (!control || (!mutation && !blockedUrl(control.href))) return;
         event.preventDefault();
         event.stopImmediatePropagation();
     };
     document.addEventListener('click', stop, true);
     document.addEventListener('mousedown', stop, true);
-    document.addEventListener('touchstart', stop, { capture: true, passive: false });
+    document.addEventListener('touchstart', stop, {
+        capture: true,
+        passive: false
+    });
     document.addEventListener('submit', (event) => {
         if (connection().offline && !event.target.hasAttribute('data-club-offline-allowed')) {
             event.preventDefault();
@@ -63,13 +71,17 @@ export function installOffline({ document, window, Alpine }) {
 
     const fetch = window.fetch.bind(window);
     window.fetch = async (input, options = {}) => {
-        const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, window.location.href);
-        if (url.origin !== window.location.origin) return fetch(input, options);
+        const inputUrl = typeof input === 'string' || input instanceof URL ? input : input.url;
+        const url = new URL(inputUrl, window.location.href);
+        if (url.protocol !== window.location.protocol || url.host !== window.location.host) return fetch(input, options);
         const headers = new window.Headers(options.headers ?? input?.headers);
         const refreshing = typeof options.body === 'string' && /"method"\s*:\s*"refreshData"/.test(options.body);
         const offline = connection().disconnected || (connection().unavailable && !refreshing);
         headers.set('X-Club-Offline', offline ? '1' : '0');
-        const response = await fetch(input, { ...options, headers });
+        const response = await fetch(input, {
+            ...options,
+            headers
+        });
         const status = response.headers.get('X-Club-Connection');
         if (status === 'offline' || status === 'online') {
             connection().unavailable = status === 'offline';
