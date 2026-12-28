@@ -8,7 +8,7 @@ use App\Services\NotificacionService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class Index extends ClubPage
+class ListNotificaciones extends ClubPage
 {
     #[Locked]
     public array $notifications = [];
@@ -59,6 +59,6 @@ class Index extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.notificaciones.index', ['registered' => is_string(session('club.fcm_token'))]);
+        return view('livewire.notificaciones.list-notificaciones', ['registered' => is_string(session('club.fcm_token'))]);
     }
 }

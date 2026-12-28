@@ -8,7 +8,7 @@ use App\Services\ReservaService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class Privados extends ClubPage
+class ListReservasPrivadas extends ClubPage
 {
     public string $date = '';
 
@@ -64,6 +64,6 @@ class Privados extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.reservas.privados');
+        return view('livewire.reservas.list-reservas-privadas');
     }
 }

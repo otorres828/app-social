@@ -7,7 +7,7 @@ use App\Services\EventoService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class Index extends ClubPage
+class ListMisEventos extends ClubPage
 {
     #[Locked]
     public array $events = [];
@@ -45,6 +45,6 @@ class Index extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.mis-eventos.index');
+        return view('livewire.mis-eventos.list-mis-eventos');
     }
 }

@@ -7,7 +7,7 @@ use App\Services\ReservaService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class Index extends ClubPage
+class ListMisReservas extends ClubPage
 {
     #[Locked]
     public array $reservations = [];
@@ -36,6 +36,6 @@ class Index extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.mis-reservas.index');
+        return view('livewire.mis-reservas.list-mis-reservas');
     }
 }

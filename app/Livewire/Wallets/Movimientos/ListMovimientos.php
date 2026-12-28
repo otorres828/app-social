@@ -7,7 +7,7 @@ use App\Services\WalletService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
-class Index extends ClubPage
+class ListMovimientos extends ClubPage
 {
     #[Locked]
     public array $wallet = [];
@@ -39,6 +39,6 @@ class Index extends ClubPage
             $cents = $matches[2];
         }
 
-        return view('livewire.wallets.movimientos.index', compact('balance', 'cents'));
+        return view('livewire.wallets.movimientos.list-movimientos', compact('balance', 'cents'));
     }
 }
