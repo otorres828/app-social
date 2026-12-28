@@ -4,6 +4,6 @@
 
 <button
     type="button"
-    class="club-back"
+    {{ $attributes->merge(['class' => 'club-back']) }}
     data-club-back="{{ $href }}"
->‹ Regresar</button>
+>{{ $slot->isEmpty() ? '‹ Regresar' : $slot }}</button>

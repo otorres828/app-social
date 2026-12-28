@@ -293,6 +293,24 @@ class ClubWorkflowTest extends TestCase
             && str_ends_with($request->url(), '/events/confirm') && $request['id'] === 31);
     }
 
+    #[TestWith([1, 8, '8 invitados'])]
+    #[TestWith([4, 1, '1 invitado'])]
+    #[TestWith([4, 0, '0 invitados'])]
+    public function test_registered_event_shows_its_actual_guests_and_return_button(int $status, int $guests, string $label): void
+    {
+        $this->identify();
+        $this->fakeApi(['https://club.test/api/events/detail/31' => Http::response(['data' => $this->event([
+            'status' => $status, 'asistentes' => $guests, 'participantes' => 12,
+        ])])]);
+
+        $this->get('/eventos/31')->assertOk()->assertSee('Invitados')->assertSee('value="'.$label.'"', false)
+            ->assertSee('data-club-back="/eventos"', false)->assertSee('>Regresar</button>', false)
+            ->assertSee('Cancelar participación')->assertDontSee('value="12 invitados"', false)
+            ->assertDontSee('wire:model="guests"', false);
+
+        Http::assertSentCount(1);
+    }
+
     public function test_waiting_list_does_not_confirm_an_unavailable_place(): void
     {
         $this->identify();
@@ -302,6 +320,108 @@ class ClubWorkflowTest extends TestCase
             ->assertSet('confirmed', false)->call('confirm')->assertRedirect('/mis-eventos');
 
         Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/events/confirm'));
+    }
+
+    public function test_pending_event_confirmation_does_not_depend_on_the_my_events_list(): void
+    {
+        $this->identify();
+        $this->fakeApi([
+            'https://club.test/api/events/reserve' => Http::response(['confirmado' => true]),
+            'https://club.test/api/events/my-list' => Http::response(['data' => []]),
+            'https://club.test/api/events/confirm' => Http::response('Confirmado', 200, ['Content-Type' => 'text/plain']),
+        ]);
+
+        Livewire::test(ClubEvent::class, ['id' => 31])->call('reserve')->assertSet('confirmed', true)
+            ->call('confirm')->assertSet('confirmed', null)->assertRedirect('/mis-eventos');
+
+        Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/events/my-list'));
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT'
+            && str_ends_with($request->url(), '/events/confirm') && $request['id'] === 31);
+    }
+
+    #[TestWith(['1'])]
+    #[TestWith(['Confirmado'])]
+    #[TestWith(['"Confirmado"'])]
+    public function test_my_events_confirmation_accepts_text_returned_with_an_html_content_type(string $body): void
+    {
+        $this->identify();
+        $pending = $this->inscription(['status' => 1, 'confirmado' => true]);
+        $this->fakeApi([
+            'https://club.test/api/events/my-list' => Http::sequence()
+                ->push(['data' => [$pending]])
+                ->push(['data' => [$pending]])
+                ->push(['data' => [$this->inscription(['status' => 4])]]),
+            'https://club.test/api/events/confirm' => Http::response($body, 200, ['Content-Type' => 'text/html; charset=UTF-8']),
+        ]);
+
+        Livewire::test(ClubMyEvents::class)->call('confirm', 31)->assertSet('noticeTone', 'success')
+            ->assertSee('Asistencia confirmada')->assertSee('Acceder')
+            ->assertDontSee('El servicio devolvió una respuesta incompleta.');
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT'
+            && str_ends_with($request->url(), '/events/confirm') && $request['id'] === 31
+            && $request->hasHeader('Accept', 'text/plain'));
+        Http::assertSentCount(4);
+    }
+
+    public function test_pending_event_confirmation_accepts_the_legacy_numeric_text_response(): void
+    {
+        $this->identify();
+        $this->fakeApi([
+            'https://club.test/api/events/reserve' => Http::response(['confirmado' => true]),
+            'https://club.test/api/events/confirm' => Http::response('1', 200, ['Content-Type' => 'text/html; charset=UTF-8']),
+        ]);
+
+        Livewire::test(ClubEvent::class, ['id' => 31])->call('reserve')->call('confirm')
+            ->assertSet('confirmed', null)->assertRedirect('/mis-eventos');
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT'
+            && str_ends_with($request->url(), '/events/confirm') && $request['id'] === 31);
+    }
+
+    #[TestWith([200, 'El servicio devolvió una respuesta incompleta.'])]
+    #[TestWith([503, 'El servicio no pudo completar la operación.'])]
+    public function test_confirmation_does_not_accept_an_html_error_document_as_success(int $status, string $message): void
+    {
+        $this->identify();
+        $this->fakeApi([
+            'https://club.test/api/events/confirm' => Http::response('<html><body>Unexpected upstream error</body></html>', $status,
+                ['Content-Type' => 'text/html; charset=UTF-8']),
+        ]);
+
+        Livewire::test(ClubMyEvents::class)->call('confirm', 31)->assertSet('noticeTone', 'error')
+            ->assertSee($message)->assertDontSee('Se ha confirmado tu asistencia')
+            ->assertDontSee('Unexpected upstream error');
+    }
+
+    public function test_event_confirmation_requires_a_successful_pending_reservation(): void
+    {
+        $this->identify();
+        $this->fakeApi();
+
+        Livewire::test(ClubEvent::class, ['id' => 31])->call('confirm')
+            ->assertSee('Primero reserva tu lugar en el evento.')->assertNoRedirect();
+
+        Http::assertNotSent(fn (Request $request): bool => $request->method() !== 'GET');
+    }
+
+    public function test_confirmation_error_stays_visible_inside_the_pending_confirmation_panel(): void
+    {
+        $this->identify();
+        $this->fakeApi([
+            'https://club.test/api/events/reserve' => Http::response(['confirmado' => true]),
+            'https://club.test/api/events/confirm' => Http::response([], 503),
+        ]);
+
+        $component = Livewire::test(ClubEvent::class, ['id' => 31])->call('reserve')->call('confirm')
+            ->assertSet('confirmed', true)->assertNoRedirect()
+            ->assertSee('El servicio no pudo completar la operación.');
+        $document = new \DOMDocument;
+        @$document->loadHTML('<?xml encoding="utf-8" ?>'.$component->html());
+        $alerts = (new \DOMXPath($document))->query('//section[@aria-label="Confirmar reservación"]//p[@role="alert"]');
+
+        $this->assertSame(1, $alerts->length);
+        $this->assertStringContainsString('El servicio no pudo completar la operación.', $alerts->item(0)->textContent);
     }
 
     public function test_sold_out_event_cannot_be_reserved(): void
@@ -802,6 +922,99 @@ class ClubWorkflowTest extends TestCase
 
         Http::assertSentCount(1);
         Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/reservation/qr'));
+    }
+
+    #[TestWith(['000012345678'])]
+    #[TestWith([0])]
+    #[TestWith(['https://club.test/partners/access.123 1700000000.png'])]
+    public function test_my_events_list_provides_qr_without_another_request_on_access(string|int $qr): void
+    {
+        $this->identify();
+        $this->fakeApi(['https://club.test/api/events/my-list' => Http::response(['data' => [
+            $this->inscription(['status' => 4, 'qr' => $qr]),
+        ]])]);
+
+        $this->get('/mis-eventos')->assertOk()->assertSee('/mis-eventos/71/qr', false);
+        $requests = is_string($qr) && str_starts_with($qr, 'https:') ? 2 : 1;
+        Http::assertSentCount($requests);
+        $this->travel(2)->days();
+        $this->get('/mis-eventos/71/qr')->assertOk()->assertSee('Muestra tu código QR al entrar')
+            ->assertSee('Socia de prueba')->assertSee('src="data:image/', false);
+        $this->get('/mis-eventos/71/qr')->assertOk()->assertSee('src="data:image/', false);
+
+        Http::assertSentCount($requests);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/events/qr'));
+    }
+
+    public function test_my_event_cards_keep_the_actions_for_each_attendance_state(): void
+    {
+        $this->identify();
+        $this->fakeApi(['https://club.test/api/events/my-list' => Http::response(['data' => [
+            $this->inscription(['id' => 71, 'status' => 1, 'confirmado' => true]),
+            $this->inscription(['id' => 72, 'status' => 1, 'confirmado' => false]),
+            $this->inscription(['id' => 73, 'status' => 3]),
+            $this->inscription(['id' => 74, 'status' => 4]),
+            $this->inscription(['id' => 75, 'status' => 5, 'calificacion' => null]),
+            $this->inscription(['id' => 76, 'status' => 5, 'calificacion' => 4]),
+        ]])]);
+
+        $response = $this->get('/mis-eventos')->assertOk()->assertSee('Por confirmar')
+            ->assertSee('Lista de espera')->assertSee('Asistencia cancelada')->assertSee('Confirmada')
+            ->assertSee('Por calificar')->assertSee('Evento cerrado')->assertSee('/mis-eventos/74/qr', false)
+            ->assertDontSee('/mis-eventos/73/qr', false)->assertSee('Calificación: 4')
+            ->assertSee('alt="Personas"', false)->assertSee('alt="Fecha"', false)->assertSee('alt="Horario"', false);
+        $document = new \DOMDocument;
+        @$document->loadHTML('<?xml encoding="utf-8" ?>'.$response->getContent());
+        $xpath = new \DOMXPath($document);
+
+        $this->assertSame(1, $xpath->query('//article[2]//span[@aria-disabled="true"]')->length);
+        $this->assertSame(2, $xpath->query('//article//div[contains(@class, "is-closed")]')->length);
+        Http::assertSentCount(1);
+    }
+
+    public function test_direct_event_qr_loads_only_my_list_and_uses_the_inscription_id(): void
+    {
+        $this->identify();
+        $this->fakeApi(['https://club.test/api/events/my-list' => Http::response(['data' => [
+            $this->inscription(['status' => 4, 'qr' => '000012345678']),
+        ]])]);
+
+        $this->get('/mis-eventos/71/qr')->assertOk()->assertSee('src="data:image/svg+xml;base64,', false);
+
+        Http::assertSentCount(1);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/events/qr'));
+    }
+
+    public function test_refreshing_my_events_updates_inline_qr_and_revokes_cancelled_access(): void
+    {
+        $this->identify();
+        $this->fakeApi(['https://club.test/api/events/my-list' => Http::sequence()
+            ->push(['data' => [$this->inscription(['status' => 4, 'qr' => 'FIRST-QR'])]])
+            ->push(['data' => [$this->inscription(['status' => 4, 'qr' => 'SECOND-QR'])]])
+            ->push(['data' => [$this->inscription(['status' => 3, 'qr' => 'SECOND-QR'])]])]);
+        $this->get('/mis-eventos')->assertOk();
+
+        Livewire::test(EventQr::class, ['id' => 71])->assertSet('card.qr', 'FIRST-QR')
+            ->call('refreshData')->assertSet('card.qr', 'SECOND-QR');
+        $this->get('/mis-eventos')->assertOk();
+        $this->get('/mis-eventos/71/qr')->assertOk()->assertSee('Necesitas una inscripción confirmada')
+            ->assertDontSee('src="data:image/', false);
+
+        Http::assertSentCount(3);
+    }
+
+    public function test_invalid_inline_event_qr_is_not_replaced_by_an_extra_api_call(): void
+    {
+        $this->identify();
+        $this->fakeApi(['https://club.test/api/events/my-list' => Http::response(['data' => [
+            $this->inscription(['status' => 4, 'qr' => 'javascript:alert(1)']),
+        ]])]);
+        $this->get('/mis-eventos')->assertOk();
+
+        $this->get('/mis-eventos/71/qr')->assertOk()->assertSee('No pudimos obtener un código QR válido.')
+            ->assertDontSee('src="data:image/', false);
+
+        Http::assertSentCount(1);
     }
 
     public function test_refreshing_reservations_updates_inline_qr_and_revokes_cancelled_access(): void

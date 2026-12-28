@@ -3,7 +3,7 @@
 namespace App\Livewire;
 
 use App\Exceptions\ClubException;
-use App\Services\ClubEvents;
+use App\Services\EventoService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
@@ -19,35 +19,33 @@ class ClubRating extends ClubPage
 
     public string $comments = '';
 
-    public function mount(int $id): void
+    public function mount(int $id, EventoService $events): void
     {
         $this->initializeSession();
         $this->recordId = $id;
-        $this->run(function (): void {
-            $this->eligible();
-            $this->event = $this->api->data('events/detail/'.$this->recordId);
+        $this->run(function () use ($events): void {
+            $this->eligible($events);
+            $this->event = $events->detail($this->recordId);
         });
     }
 
-    public function save(): void
+    public function save(EventoService $events): void
     {
-        $this->run(function (): void {
-            $this->eligible();
+        $this->run(function () use ($events): void {
+            $this->eligible($events);
             $this->validate([
                 'rating' => ['required', 'integer', 'between:1,5'],
                 'comments' => ['nullable', 'string', 'max:5000'],
             ]);
-            $this->api->mutate('PUT', 'events/rate', [
-                'id' => $this->recordId, 'calificacion' => $this->rating, 'comentarios' => $this->comments,
-            ]);
+            $events->rate($this->recordId, $this->rating, $this->comments);
             session()->flash('club_success', 'Gracias por calificar el evento.');
             $this->redirectRoute('club.events.mine', absolute: false, navigate: true);
         });
     }
 
-    private function eligible(): void
+    private function eligible(EventoService $events): void
     {
-        $event = app(ClubEvents::class)->mine($this->recordId);
+        $event = $events->mine($this->recordId);
         if ((int) $event['status'] !== 5 || ($event['calificacion'] ?? null) !== null) {
             throw new ClubException('Este evento no está pendiente de calificación.');
         }

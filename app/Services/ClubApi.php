@@ -42,19 +42,20 @@ class ClubApi
             }
             throw $exception;
         }
-        if ($path === 'reservation/list' && is_array($result['data'] ?? null)) {
-            foreach ($result['data'] as &$reservation) {
-                if (! is_array($reservation) || ! array_key_exists('qr', $reservation)
-                    || in_array((int) ($reservation['status'] ?? -1), [-1, 3, 6, 7, 11], true)) {
+        if (in_array($path, ['reservation/list', 'events/my-list'], true) && is_array($result['data'] ?? null)) {
+            foreach ($result['data'] as &$record) {
+                $status = (int) ($record['status'] ?? -1);
+                if (! is_array($record) || ! array_key_exists('qr', $record)
+                    || ($path === 'events/my-list' ? $status !== 4 : in_array($status, [-1, 3, 6, 7, 11], true))) {
                     continue;
                 }
                 try {
-                    $reservation['qr'] = app(ClubQrCache::class)->prepare(['qr' => $reservation['qr']])['qr'];
+                    $record['qr'] = app(ClubQrCache::class)->prepare(['qr' => $record['qr']])['qr'];
                 } catch (ClubException) {
-                    $reservation['qr'] = null;
+                    $record['qr'] = null;
                 }
             }
-            unset($reservation);
+            unset($record);
         }
         if ($offline->readable($path) && is_array($result['data'] ?? null)) {
             $offline->put($offlineKey, $result);
@@ -113,7 +114,8 @@ class ClubApi
             || parse_url($url, PHP_URL_USER) || parse_url($url, PHP_URL_PASS)) {
             throw new ClubException('Configura una dirección HTTPS válida para el servicio de Social Club.');
         }
-        $client = Http::baseUrl($url.'/')->acceptJson()->asForm()->withoutRedirecting()
+        $textResponse = in_array($method.' '.$path, ['PUT events/confirm', 'PUT events/cancel', 'DELETE events/delete'], true);
+        $client = Http::baseUrl($url.'/')->accept($textResponse ? 'text/plain' : 'application/json')->asForm()->withoutRedirecting()
             ->connectTimeout(config('socialclub.connect_timeout'))->timeout(config('socialclub.timeout'));
         if ($authenticated) {
             $client = $client->withToken($this->session->token($allowPasswordChange));
@@ -153,8 +155,7 @@ class ClubApi
             if ($method !== 'GET' && ($result === true || trim($response->body()) === 'null')) {
                 return [];
             }
-            if ($method !== 'GET' && in_array($path, ['events/confirm', 'events/delete', 'events/cancel'], true)
-                && str_starts_with(strtolower($response->header('Content-Type')), 'text/plain')) {
+            if ($textResponse && $response->body() === strip_tags($response->body())) {
                 return [];
             }
             throw new ClubException('El servicio devolvió una respuesta incompleta. Intenta nuevamente.');

@@ -36,7 +36,7 @@
 
     <body
         @class(['club-app', 'club-reservation-qr-page' => request()->routeIs('club.reservations.qr')])
-        data-club-local-pages="{{ json_encode([route('home', absolute: false), route('club.profile.qr', absolute: false), route('club.wallet.qr', absolute: false), ...app(\App\Services\ClubReservations::class)->cachedQrPaths()]) }}"
+        data-club-local-pages="{{ json_encode([route('home', absolute: false), route('club.profile.qr', absolute: false), route('club.wallet.qr', absolute: false), ...app(\App\Services\ReservaService::class)->cachedQrPaths(), ...app(\App\Services\EventoService::class)->cachedQrPaths()]) }}"
         data-club-session-context="{{ app(\App\Services\ClubSession::class)->context() }}"
         data-club-connection="{{ app(\App\Services\ClubOfflineStore::class)->offline() ? 'offline' : 'unknown' }}"
         data-club-online-routes="{{ json_encode(['^/eventos/[0-9]+/?$', '^/mis-eventos/[0-9]+/calificar/?$', '^/reservar/.+', '^/mis-reservaciones/[0-9]+/editar/?$', '^/daypass/?$']) }}"

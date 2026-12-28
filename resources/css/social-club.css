@@ -240,6 +240,47 @@ p {
     color: #2ec4b6;
 }
 
+.club-event-registered-guests {
+    gap: 8px;
+}
+
+.club-event-registered-guests label {
+    font-size: 12px;
+}
+
+.club-event-registered-guests input {
+    min-height: 32px;
+    padding: 6px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: #1f222a;
+    color: #abc1c0;
+    opacity: 1;
+    -webkit-text-fill-color: #abc1c0;
+}
+
+.club-event-detail-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 28px;
+}
+
+.club-event-detail-actions .club-back {
+    flex: 1;
+    margin: 0;
+    color: #2ec4b6;
+    text-align: center;
+}
+
+.club-event-detail-actions .club-button {
+    flex: 2;
+    width: auto;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 999px;
+}
+
 .club-login-main {
     min-height: 100dvh;
     max-width: none;
@@ -774,6 +815,97 @@ p {
     text-align: center;
     font-size: 20px;
     color: #fff;
+}
+
+.club-my-events-screen > h1 {
+    margin-bottom: 30px;
+    font-size: 16px;
+    text-align: center;
+}
+
+.club-my-events-screen .club-cards {
+    gap: 20px;
+}
+
+.club-my-event-card {
+    background: #1f222a;
+    border-radius: 11px;
+}
+
+.club-my-event-summary, .club-my-event-photo {
+    position: relative;
+}
+
+.club-my-event-summary.is-closed::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #000a;
+    pointer-events: none;
+}
+
+.club-my-event-photo > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 230px;
+    object-fit: cover;
+}
+
+.club-my-event-cancelled {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: #0009;
+    font-size: 18px;
+}
+
+.club-my-event-information {
+    padding: 18px 20px;
+}
+
+.club-my-event-information h2 {
+    margin: 0 0 16px;
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.club-my-event-footer {
+    border-top: 2px solid #020807;
+    padding: 16px 18px 12px;
+}
+
+.club-my-event-footer > p {
+    margin: 0;
+    font-size: 10px;
+}
+
+.club-my-event-actions {
+    display: flex;
+    align-items: center;
+    margin-top: 12px;
+}
+
+.club-my-event-actions > * {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 32px;
+    font-size: 14px;
+    color: #2ec4b6;
+}
+
+.club-my-event-actions > * + * {
+    border-left: 1px solid #020807;
+    color: #abc1c0;
+}
+
+.club-my-event-actions [aria-disabled="true"] {
+    opacity: .4;
 }
 
 .club-reservations-screen {

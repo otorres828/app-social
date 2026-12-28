@@ -2,6 +2,10 @@
 
 namespace App\Livewire;
 
+use App\Services\DaypassService;
+
+use App\Services\PerfilService;
+
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
@@ -19,10 +23,10 @@ class ClubHome extends ClubPage
         });
     }
 
-    public function refreshData(): void
+    public function refreshData(PerfilService $profile, DaypassService $daypass): void
     {
-        $this->run(function (): void {
-            $this->partner = $this->api->data($this->clubSession->isDaypass() ? 'partner/daypass' : 'partner/profile');
+        $this->run(function () use ($profile, $daypass): void {
+            $this->partner = ($this->clubSession->isDaypass() ? $daypass->profile() : $profile->profile());
             $this->clubSession->qrToken('profile', $this->partner);
             $this->partner = $this->clubSession->profile($this->partner);
         });

@@ -2,10 +2,8 @@
 
 namespace App\Livewire\Reservas;
 
-use App\Exceptions\ClubException;
 use App\Livewire\ClubPage;
-use App\Services\ClubQrCache;
-use App\Services\ClubReservations;
+use App\Services\ReservaService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
@@ -17,39 +15,23 @@ class Qr extends ClubPage
     #[Locked]
     public array $card = [];
 
-    public function mount(int $id): void
+    public function mount(int $id, ReservaService $reservas): void
     {
         $this->initializeSession();
         $this->recordId = $id;
-        $this->loadQr();
+        $this->loadQr($reservas);
     }
 
-    public function refreshData(): void
+    public function refreshData(ReservaService $reservas): void
     {
-        $this->loadQr(true);
+        $this->loadQr($reservas, true);
     }
 
-    private function loadQr(bool $force = false): void
+    private function loadQr(ReservaService $reservas, bool $force = false): void
     {
         $this->card = [];
-        $this->run(function () use ($force): void {
-            $loaded = app(ClubReservations::class)->loadedQr($this->recordId, $force);
-            if ($loaded !== null) {
-                $this->card = $loaded;
-
-                return;
-            }
-            $this->card = app(ClubQrCache::class)->remember('reservation', $this->recordId, function (): array {
-                $reservation = app(ClubReservations::class)->mine($this->recordId);
-                if (in_array((int) $reservation['status'], [3, 6, 7, 11], true)) {
-                    throw new ClubException('Esta reservación ya no permite acceso.');
-                }
-                if (array_key_exists('qr', $reservation)) {
-                    return app(ClubReservations::class)->loadedQr($this->recordId) ?? [];
-                }
-
-                return $this->api->data('reservation/qr', ['id' => $this->recordId]);
-            }, $force);
+        $this->run(function () use ($reservas, $force): void {
+            $this->card = $reservas->accessQr($this->recordId, $force);
         });
     }
 

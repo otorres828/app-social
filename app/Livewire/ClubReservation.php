@@ -2,8 +2,10 @@
 
 namespace App\Livewire;
 
+use App\Services\EspacioService;
+
 use App\Exceptions\ClubException;
-use App\Services\ClubReservations;
+use App\Services\ReservaService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
@@ -35,16 +37,16 @@ class ClubReservation extends ClubPage
 
     public string $end = '';
 
-    public function mount(int $id, string $mode = 'common'): void
+    public function mount(int $id, ReservaService $reservas, EspacioService $spaces, string $mode = 'common'): void
     {
         abort_unless(in_array($mode, ['common', 'private', 'edit'], true), 404);
         $this->initializeSession();
         $this->recordId = $id;
         $this->editing = $mode === 'edit';
         $this->privateSpace = $mode === 'private';
-        $this->run(function (): void {
+        $this->run(function () use ($reservas, $spaces): void {
             if ($this->editing) {
-                $this->reservation = app(ClubReservations::class)->mine($this->recordId);
+                $this->reservation = $reservas->mine($this->recordId);
                 $this->privateSpace = (bool) ($this->reservation['private'] ?? false);
                 $this->guests = max(0, (int) $this->reservation['guests'] - 1);
                 $this->date = $this->reservation['date_original'] ?? '';
@@ -61,23 +63,23 @@ class ClubReservation extends ClubPage
                     $this->end = $search['end'];
                 }
             }
-            $this->space = $this->api->data('spaces/detail/'.$spaceId);
+            $this->space = $spaces->detail($spaceId);
         });
     }
 
-    public function save(): void
+    public function save(ReservaService $reservas, EspacioService $spaces): void
     {
-        $this->run(function (): void {
+        $this->run(function () use ($reservas, $spaces): void {
             if ($this->createdId !== null) {
                 throw new ClubException('Ya se creó tu reservación. Confírmala o cancélala.');
             }
-            $service = app(ClubReservations::class);
+            $service = $reservas;
             $reservation = $this->editing ? $service->mine($this->recordId) : null;
             if ($reservation !== null && (int) $reservation['status'] !== 1) {
                 throw new ClubException('Solo puedes editar una reservación confirmada vigente.');
             }
             $spaceId = $reservation !== null ? (int) $reservation['space_id'] : $this->recordId;
-            $space = $this->api->data('spaces/detail/'.$spaceId);
+            $space = $spaces->detail($spaceId);
             $capacity = (int) ($space['capacity'] ?? 0);
             if ($capacity < 1) {
                 throw new ClubException('El espacio no tiene capacidad disponible.');
@@ -93,7 +95,7 @@ class ClubReservation extends ClubPage
                         throw new ClubException('Vuelve a buscar disponibilidad.');
                     }
                     $interval = $service->interval($search['date'], $search['start'], $search['end']);
-                    $available = collect($this->api->data('spaces/private', $interval))->contains(fn (array $item): bool => (int) $item['id'] === $spaceId);
+                    $available = collect($spaces->available($interval))->contains(fn (array $item): bool => (int) $item['id'] === $spaceId);
                     if (! $available) {
                         throw new ClubException('El salón ya no está disponible en ese horario.');
                     }
@@ -102,7 +104,7 @@ class ClubReservation extends ClubPage
                 }
                 $parameters += $interval;
             }
-            $response = $this->api->mutate($this->editing ? 'PUT' : 'POST', 'reservation/reserve', $parameters);
+            $response = ($this->editing ? $reservas->update($parameters) : $reservas->reserve($parameters));
             if ($this->editing) {
                 session()->flash('club_success', 'Reservación actualizada.');
                 $this->redirectRoute('club.reservations', absolute: false, navigate: true);
@@ -116,13 +118,13 @@ class ClubReservation extends ClubPage
         });
     }
 
-    public function cancelCreated(): void
+    public function cancelCreated(ReservaService $reservas): void
     {
-        $this->run(function (): void {
+        $this->run(function () use ($reservas): void {
             if ($this->createdId === null) {
                 throw new ClubException('No hay una reservación pendiente.');
             }
-            app(ClubReservations::class)->cancel($this->createdId);
+            $reservas->cancel($this->createdId);
             $this->createdId = null;
             $this->redirectRoute('club.spaces', absolute: false, navigate: true);
         });

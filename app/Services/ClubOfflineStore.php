@@ -19,13 +19,6 @@ class ClubOfflineStore
         request()->attributes->set('club.connection', $state);
     }
 
-    public function readable(string $path): bool
-    {
-        return in_array($path, ['partner/profile', 'partner/daypass', 'e-wallet/detail',
-            'reservation/list', 'events/my-list', 'events/upcoming', 'spaces/common',
-            'badges/list', 'regulation'], true);
-    }
-
     public function responseKey(string $path, array $parameters = []): string
     {
         return 'responses/'.hash('sha256', $path.serialize($parameters));
@@ -57,18 +50,12 @@ class ClubOfflineStore
         }
     }
 
-    public function invalidateMutation(string $path, array $parameters): void
+    public function forgetRecord(string $resource, string $idField, int $id, string $kind): void
     {
-        $kind = str_starts_with($path, 'reservation/') ? 'reservation' : (str_starts_with($path, 'events/') ? 'event' : null);
-        if ($kind === null) {
-            return;
-        }
-        $listPath = $kind === 'event' ? 'events/my-list' : 'reservation/list';
-        $key = $this->responseKey($listPath);
+        $key = $this->responseKey($resource);
         $saved = $this->get($key);
-        $id = (int) ($parameters['reservation_id'] ?? $parameters['id'] ?? 0);
         foreach ($saved['data'] ?? [] as $index => $record) {
-            if ((int) ($record[$kind === 'event' ? 'evento_id' : 'id'] ?? 0) === $id) {
+            if ((int) ($record[$idField] ?? 0) === $id) {
                 if (($directory = $this->directory()) !== null) {
                     Storage::disk('local')->delete($directory.'/qr/'.$kind.'/'.(int) $record['id']);
                 }

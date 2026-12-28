@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Services\EspacioService;
+
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
@@ -10,16 +12,16 @@ class ClubSpaces extends ClubPage
     #[Locked]
     public array $spaces = [];
 
-    public function mount(): void
+    public function mount(EspacioService $spaces): void
     {
         $this->initializeSession();
-        $this->refreshData();
+        $this->refreshData($spaces);
     }
 
-    public function refreshData(): void
+    public function refreshData(EspacioService $spaces): void
     {
-        $this->run(function (): void {
-            $this->spaces = $this->api->data('spaces/common');
+        $this->run(function () use ($spaces): void {
+            $this->spaces = $spaces->common();
         });
     }
 

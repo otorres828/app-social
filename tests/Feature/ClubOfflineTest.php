@@ -178,6 +178,29 @@ class ClubOfflineTest extends TestCase
         Http::assertSentCount(str_starts_with($qr, 'https:') ? 2 : 1);
     }
 
+    #[TestWith(['000012345678'])]
+    #[TestWith(['https://club.test/access.png'])]
+    public function test_loading_my_events_is_enough_to_open_its_qr_offline_after_restart(string $qr): void
+    {
+        config(['nativephp-internal.running' => true]);
+        $this->identify();
+        $image = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1cAAAAASUVORK5CYII=';
+        Http::fake([
+            'https://club.test/api/events/my-list' => Http::response(['data' => [
+                ['id' => 71, 'evento_id' => 91, 'status' => 4, 'nombre' => 'Evento guardado', 'qr' => $qr],
+            ]]),
+            'https://club.test/access.png' => Http::response(base64_decode($image), 200, ['Content-Type' => 'image/png']),
+        ]);
+        $this->get('/mis-eventos')->assertOk();
+        session()->invalidate();
+        $this->travel(3)->days();
+
+        $this->withHeader('X-Club-Offline', '1')->get('/mis-eventos/71/qr')->assertOk()
+            ->assertSee('src="data:image/', false)->assertSee('Muestra tu código QR al entrar');
+
+        Http::assertSentCount(str_starts_with($qr, 'https:') ? 2 : 1);
+    }
+
     #[TestWith(['reservation/cancel'])]
     #[TestWith(['events/cancel'])]
     #[TestWith(['events/reserve'])]

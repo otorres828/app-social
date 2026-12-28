@@ -2,8 +2,10 @@
 
 namespace App\Livewire;
 
+use App\Services\DaypassService;
+
 use App\Exceptions\ClubException;
-use App\Services\ClubReservations;
+use App\Services\ReservaService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
@@ -33,27 +35,27 @@ class ClubDaypass extends ClubPage
 
     public string $email = '';
 
-    public function mount(): void
+    public function mount(DaypassService $daypass, ReservaService $reservas): void
     {
         $this->initializeSession();
-        $this->refreshData();
+        $this->refreshData($daypass, $reservas);
     }
 
-    public function refreshData(): void
+    public function refreshData(DaypassService $daypass, ReservaService $reservas): void
     {
-        $this->run(function (): void {
-            $this->eligible();
-            $this->reservations = array_values(array_filter($this->api->data('reservation/list'),
+        $this->run(function () use ($daypass, $reservas): void {
+            $this->eligible($daypass);
+            $this->reservations = array_values(array_filter($reservas->all(),
                 fn (array $item): bool => (int) $item['status'] === 1 && (int) ($item['available'] ?? 0) > 0));
-            $this->registers = $this->api->get('partner/registers');
-            $this->categories = $this->api->get('partner/daypass-categories');
+            $this->registers = $daypass->registers();
+            $this->categories = $daypass->categories();
         });
     }
 
-    public function save(): void
+    public function save(DaypassService $daypass, ReservaService $reservas): void
     {
-        $this->run(function (): void {
-            $this->eligible();
+        $this->run(function () use ($daypass, $reservas): void {
+            $this->eligible($daypass);
             $this->validate([
                 'reservation' => ['required', 'integer', 'min:1'],
                 'register_name' => ['nullable', 'string', 'max:500'],
@@ -62,22 +64,22 @@ class ClubDaypass extends ClubPage
                 'phone_number' => ['required_without:register_name', 'nullable', 'string', 'max:30', 'regex:/^[+0-9 ()-]+$/'],
                 'email' => ['required_without:register_name', 'nullable', 'email', 'max:255'],
             ]);
-            $reservation = app(ClubReservations::class)->mine((int) $this->reservation);
+            $reservation = $reservas->mine((int) $this->reservation);
             if ((int) $reservation['status'] !== 1 || (int) ($reservation['available'] ?? 0) < 1) {
                 throw new ClubException('Debes contar con una reservación confirmada con invitados disponibles.');
             }
             if ($this->register_name !== '') {
-                $known = collect($this->api->get('partner/registers'))->contains(
+                $known = collect($daypass->registers())->contains(
                     fn (array $item): bool => ($item['name'].' ('.$item['email'].')') === $this->register_name);
                 if (! $known) {
                     throw new ClubException('Selecciona un invitado del buscador o captura sus datos completos.');
                 }
             }
-            $categories = $this->api->get('partner/daypass-categories');
+            $categories = $daypass->categories();
             if ($categories !== [] && ! collect($categories)->contains(fn (array $item): bool => (string) $item['id'] === $this->register_category)) {
                 throw new ClubException('Selecciona un tipo de invitado válido.');
             }
-            $this->api->mutate('POST', 'partner/daypass-register', [
+            $daypass->register([
                 'reservation' => $this->reservation,
                 'register_name' => $this->register_name,
                 'register_category' => $this->register_category,
@@ -88,12 +90,12 @@ class ClubDaypass extends ClubPage
         });
     }
 
-    private function eligible(): void
+    private function eligible(DaypassService $daypass): void
     {
         if (! $this->clubSession->isDaypass()) {
             throw new ClubException('Esta función requiere una cuenta Daypass.');
         }
-        $this->partner = $this->api->data('partner/daypass');
+        $this->partner = $daypass->profile();
         if (! ($this->partner['canGenerate'] ?? false)) {
             throw new ClubException('No tienes Daypass disponibles para enviar.');
         }

@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Services\NotificacionService;
+
 use App\Exceptions\ClubException;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
@@ -11,33 +13,33 @@ class ClubNotifications extends ClubPage
     #[Locked]
     public array $notifications = [];
 
-    public function mount(): void
+    public function mount(NotificacionService $notifications): void
     {
         $this->initializeSession();
-        $this->refreshData();
+        $this->refreshData($notifications);
     }
 
-    public function refreshData(): void
+    public function refreshData(NotificacionService $notifications): void
     {
-        $this->run(function (): void {
+        $this->run(function () use ($notifications): void {
             $token = session('club.fcm_token');
             $this->notifications = is_string($token) && $token !== ''
-                ? $this->api->data('badges/list', ['token' => $token]) : [];
+                ? $notifications->all($token) : [];
         });
     }
 
-    public function read(int $id, bool $open = false): void
+    public function read(int $id, NotificacionService $notifications, bool $open = false): void
     {
-        $this->run(function () use ($id, $open): void {
+        $this->run(function () use ($id, $open, $notifications): void {
             $token = session('club.fcm_token');
             if (! is_string($token) || $token === '') {
                 throw new ClubException('Activa las notificaciones del dispositivo para consultar esta sección.');
             }
-            $notification = collect($this->api->data('badges/list', ['token' => $token]))->firstWhere('id', $id);
+            $notification = collect($notifications->all($token))->firstWhere('id', $id);
             if (! $notification) {
                 throw new ClubException('No encontramos esta notificación en tu cuenta.');
             }
-            $this->api->mutate('PUT', 'badges/read', ['id' => $id]);
+            $notifications->read($id);
             if ($open) {
                 $register = json_decode($notification['register'] ?? '{}', true);
                 $target = match ($notification['section'] ?? '') {
@@ -51,7 +53,7 @@ class ClubNotifications extends ClubPage
                     $this->redirect($target, navigate: true);
                 }
             }
-            $this->notifications = $this->api->data('badges/list', ['token' => $token]);
+            $this->notifications = $notifications->all($token);
         });
     }
 

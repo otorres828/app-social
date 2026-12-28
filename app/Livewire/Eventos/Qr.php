@@ -2,9 +2,8 @@
 
 namespace App\Livewire\Eventos;
 
-use App\Exceptions\ClubException;
 use App\Livewire\ClubPage;
-use App\Services\ClubQrCache;
+use App\Services\EventoService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
@@ -16,30 +15,23 @@ class Qr extends ClubPage
     #[Locked]
     public array $card = [];
 
-    public function mount(int $id): void
+    public function mount(int $id, EventoService $events): void
     {
         $this->initializeSession();
         $this->recordId = $id;
-        $this->loadQr();
+        $this->loadQr($events);
     }
 
-    public function refreshData(): void
+    public function refreshData(EventoService $events): void
     {
-        $this->loadQr(true);
+        $this->loadQr($events, true);
     }
 
-    private function loadQr(bool $force = false): void
+    private function loadQr(EventoService $events, bool $force = false): void
     {
         $this->card = [];
-        $this->run(function () use ($force): void {
-            $this->card = app(ClubQrCache::class)->remember('event', $this->recordId, function (): array {
-                $inscription = collect($this->api->data('events/my-list'))->firstWhere('id', $this->recordId);
-                if (! $inscription || (int) $inscription['status'] !== 4) {
-                    throw new ClubException('Necesitas una inscripción confirmada para acceder.');
-                }
-
-                return $this->api->data('events/qr', ['id' => $this->recordId]);
-            }, $force);
+        $this->run(function () use ($events, $force): void {
+            $this->card = $events->accessQr($this->recordId, $force);
         });
     }
 

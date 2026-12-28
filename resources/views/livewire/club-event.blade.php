@@ -2,16 +2,16 @@
 
 <x-club.refreshable class="club-section">
 
-    <a
-        wire:navigate
-        class="club-back"
-        href="{{ route('club.events', absolute: false) }}"
-    >‹ Eventos</a>
+    <x-club.back :href="route('club.events', absolute: false)">‹ Eventos</x-club.back>
 
-    <x-club.status
-        :notice="$notice"
-        :tone="$noticeTone"
-    />
+    @if ($confirmed === null)
+
+        <x-club.status
+            :notice="$notice"
+            :tone="$noticeTone"
+        />
+
+    @endif
 
     @if ($event !== [])
 
@@ -40,13 +40,20 @@
 
                 <p>{{ $confirmed ? '¿Deseas confirmar tu asistencia al evento?' : 'Has entrado en la lista de espera. Te avisaremos cuando haya un lugar disponible.' }}</p>
 
+                <x-club.status
+                    :notice="$notice"
+                    :tone="$noticeTone"
+                />
+
                 <button
-                    wire:click="confirm"
+                    type="button"
+                    wire:click="confirm()"
                     wire:loading.attr="disabled"
                     class="club-button"
                 >Confirmar</button>
 
                 <button
+                    type="button"
                     x-data
                     @click="$dispatch('club-confirm', { message: '¿Descartar esta reservación?', action: () => $wire.discard() })"
                     data-club-online-only
@@ -58,13 +65,32 @@
 
         @elseif (in_array((int) ($event['status'] ?? 0), [1,4], true))
 
-            <button
-                x-data
-                @click="$dispatch('club-confirm', { message: '¿Cancelar tu participación y el acceso de tus invitados?', action: () => $wire.cancel() })"
-                data-club-online-only
-                wire:loading.attr="disabled"
-                class="club-button secondary"
-            >Cancelar participación</button>
+            <div class="club-fields club-event-registered-guests">
+
+                <label for="club-event-guests">Invitados</label>
+
+                <input
+                    id="club-event-guests"
+                    type="text"
+                    value="{{ $event['asistentes'] ?? '—' }} {{ (int) ($event['asistentes'] ?? 0) === 1 ? 'invitado' : 'invitados' }}"
+                    disabled
+                >
+
+            </div>
+
+            <div class="club-event-detail-actions">
+
+                <x-club.back :href="route('club.events', absolute: false)">Regresar</x-club.back>
+
+                <button
+                    x-data
+                    @click="$dispatch('club-confirm', { message: '¿Cancelar tu participación y el acceso de tus invitados?', action: () => $wire.cancel() })"
+                    data-club-online-only
+                    wire:loading.attr="disabled"
+                    class="club-button"
+                >Cancelar participación</button>
+
+            </div>
 
         @elseif (! ($event['past'] ?? false) && ! ($event['agotado'] ?? false) && ! in_array((int) ($event['status'] ?? 0), [3,5], true))
 

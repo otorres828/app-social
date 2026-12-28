@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Services\EventoService;
+
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
@@ -10,16 +12,16 @@ class ClubEvents extends ClubPage
     #[Locked]
     public array $events = [];
 
-    public function mount(): void
+    public function mount(EventoService $events): void
     {
         $this->initializeSession();
-        $this->refreshData();
+        $this->refreshData($events);
     }
 
-    public function refreshData(): void
+    public function refreshData(EventoService $events): void
     {
-        $this->run(function (): void {
-            $this->events = $this->api->data('events/upcoming');
+        $this->run(function () use ($events): void {
+            $this->events = $events->upcoming();
         });
     }
 

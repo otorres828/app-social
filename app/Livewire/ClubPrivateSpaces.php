@@ -2,7 +2,9 @@
 
 namespace App\Livewire;
 
-use App\Services\ClubReservations;
+use App\Services\EspacioService;
+
+use App\Services\ReservaService;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
@@ -23,7 +25,7 @@ class ClubPrivateSpaces extends ClubPage
     #[Locked]
     public bool $resultsPage = false;
 
-    public function mount(): void
+    public function mount(ReservaService $reservas, EspacioService $spaces): void
     {
         $this->initializeSession();
         $this->resultsPage = request()->routeIs('club.spaces.available');
@@ -32,17 +34,17 @@ class ClubPrivateSpaces extends ClubPage
         $this->start = $search['start'] ?? '';
         $this->end = $search['end'] ?? '';
         if ($this->resultsPage && $search !== []) {
-            $this->search();
+            $this->search($reservas, $spaces);
         }
     }
 
-    public function search(): void
+    public function search(ReservaService $reservas, EspacioService $spaces): void
     {
         $this->spaces = [];
         $this->searched = false;
-        $this->run(function (): void {
-            $parameters = app(ClubReservations::class)->interval($this->date, $this->start, $this->end);
-            $this->spaces = $this->api->data('spaces/private', $parameters);
+        $this->run(function () use ($reservas, $spaces): void {
+            $parameters = $reservas->interval($this->date, $this->start, $this->end);
+            $this->spaces = $spaces->available($parameters);
             session()->put('club.private_search', [
                 'date' => $this->date, 'start' => $this->start, 'end' => $this->end,
             ]);
@@ -53,10 +55,10 @@ class ClubPrivateSpaces extends ClubPage
         });
     }
 
-    public function refreshData(): void
+    public function refreshData(ReservaService $reservas, EspacioService $spaces): void
     {
         if ($this->searched || $this->resultsPage) {
-            $this->search();
+            $this->search($reservas, $spaces);
         }
     }
 

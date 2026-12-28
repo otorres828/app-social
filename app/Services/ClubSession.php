@@ -180,17 +180,9 @@ class ClubSession
         session()->forget(['club.cache', 'club.qr_cache']);
     }
 
-    /** @param array<int, array<string, mixed>> $records */
-    public function reconcileQrAccess(string $kind, array $records): void
+    /** @param array<int, int> $allowedIds */
+    public function reconcileQrAccess(string $kind, array $allowedIds): void
     {
-        $allowedIds = [];
-        foreach ($records as $record) {
-            $status = (int) ($record['status'] ?? -1);
-            if (($kind === 'event' && $status === 4)
-                || ($kind === 'reservation' && $status !== -1 && ! in_array($status, [3, 6, 7, 11], true))) {
-                $allowedIds[] = (int) ($record['id'] ?? 0);
-            }
-        }
         foreach (array_keys(session('club.qr_cache.'.$kind, [])) as $id) {
             if (! in_array((int) $id, $allowedIds, true)) {
                 session()->forget('club.qr_cache.'.$kind.'.'.$id);

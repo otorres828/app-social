@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Services\AutenticacionService;
+
 use App\Exceptions\ClubException;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
@@ -19,7 +21,7 @@ class ClubLogin extends ClubPage
         }
     }
 
-    public function signIn(): void
+    public function signIn(AutenticacionService $auth): void
     {
         $this->validate([
             'username' => ['required', 'string', 'max:255'],
@@ -27,12 +29,12 @@ class ClubLogin extends ClubPage
         ]);
         $key = 'club.login.'.hash('sha256', mb_strtolower(trim($this->username)).'|'.request()->ip());
         try {
-            $this->run(function () use ($key): void {
+            $this->run(function () use ($key, $auth): void {
                 if (RateLimiter::tooManyAttempts($key, 5)) {
                     throw new ClubException('Demasiados intentos. Espera un minuto antes de volver a intentar.');
                 }
                 RateLimiter::hit($key, 60);
-                $partner = $this->api->login(trim($this->username), $this->password);
+                $partner = $auth->login(trim($this->username), $this->password);
                 $this->clubSession->establish($partner);
                 RateLimiter::clear($key);
                 if (session('club.password_updated')) {

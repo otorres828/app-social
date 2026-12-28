@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Services\PerfilService;
+
 use Illuminate\View\View;
 
 class ClubPassword extends ClubPage
@@ -15,14 +17,14 @@ class ClubPassword extends ClubPage
         $this->initializeSession();
     }
 
-    public function save(): void
+    public function save(PerfilService $profile): void
     {
         $this->validate([
             'password' => ['required', 'string', 'confirmed', 'max:255'],
         ]);
         try {
-            $this->run(function (): void {
-                $this->api->changePassword($this->password, $this->password_confirmation);
+            $this->run(function () use ($profile): void {
+                $profile->changePassword($this->password, $this->password_confirmation);
                 $this->redirect($this->clubSession->intendedDestination(), navigate: true);
             });
         } finally {

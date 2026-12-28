@@ -3,7 +3,6 @@
 namespace App\Livewire;
 
 use App\Exceptions\ClubException;
-use App\Services\ClubApi;
 use App\Services\ClubSession;
 use Closure;
 use Livewire\Attributes\Layout;
@@ -20,13 +19,10 @@ abstract class ClubPage extends Component
 
     public string $noticeTone = 'error';
 
-    protected ClubApi $api;
-
     protected ClubSession $clubSession;
 
-    public function boot(ClubApi $api, ClubSession $clubSession): void
+    public function boot(ClubSession $clubSession): void
     {
-        $this->api = $api;
         $this->clubSession = $clubSession;
     }
 

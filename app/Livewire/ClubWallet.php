@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Services\WalletService;
+
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 
@@ -13,16 +15,16 @@ class ClubWallet extends ClubPage
     #[Locked]
     public array $card = [];
 
-    public function mount(): void
+    public function mount(WalletService $wallet): void
     {
         $this->initializeSession();
-        $this->refreshData();
+        $this->refreshData($wallet);
     }
 
-    public function refreshData(): void
+    public function refreshData(WalletService $wallet): void
     {
-        $this->run(function (): void {
-            $this->wallet = $this->api->data('e-wallet/detail');
+        $this->run(function () use ($wallet): void {
+            $this->wallet = $wallet->detail();
             $this->card = $this->clubSession->qrIdentity();
         });
     }
