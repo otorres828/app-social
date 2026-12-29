@@ -16,8 +16,13 @@ class EspacioService
         return $this->http->data('spaces/private', $interval);
     }
 
-    public function detail(int $id): array
+    public function detail(int $id, int $ttl = 0): array
     {
-        return $this->http->data('spaces/detail/'.$id);
+        $path = 'spaces/detail/'.$id;
+        if ($ttl <= 0) {
+            return $this->http->data($path);
+        }
+
+        return $this->cache->remember($path, fn (): array => $this->http->data($path), ttl: $ttl);
     }
 }

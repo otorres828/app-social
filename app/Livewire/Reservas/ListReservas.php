@@ -21,7 +21,7 @@ class ListReservas extends ClubPage
     public function refreshData(EspacioService $spaces): void
     {
         $this->run(function () use ($spaces): void {
-            $this->spaces = $spaces->common();
+            $this->spaces = $spaces->common(ttl: 3600);
         });
     }
 

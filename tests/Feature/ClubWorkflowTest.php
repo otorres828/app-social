@@ -607,6 +607,60 @@ class ClubWorkflowTest extends TestCase
         $this->post('/salir')->assertRedirect('/login')->assertSessionMissing('club');
     }
 
+    public function test_spaces_catalog_reuses_the_response_for_one_hour(): void
+    {
+        $this->identify();
+        $this->fakeApi();
+
+        $this->get('/reservar')->assertOk()->assertSee('Terraza');
+        $this->travel(3599)->seconds();
+        $this->get('/reservar')->assertOk()->assertSee('Terraza');
+        Http::assertSentCount(1);
+
+        $this->travel(1)->seconds();
+        $this->get('/reservar')->assertOk()->assertSee('Terraza');
+        Http::assertSentCount(2);
+    }
+
+    public function test_space_details_are_cached_for_one_hour_and_isolated_by_space(): void
+    {
+        $this->identify();
+        $space = ['id' => 21, 'name' => 'Terraza', 'capacity' => 4, 'description' => 'Espacio original'];
+        $this->fakeApi([
+            'https://club.test/api/spaces/detail/21' => Http::sequence()
+                ->push(['data' => $space])
+                ->push(['data' => array_replace($space, ['description' => 'Espacio actualizado'])]),
+            'https://club.test/api/spaces/detail/22' => Http::response(['data' => array_replace($space, ['id' => 22, 'name' => 'Rooftop'])]),
+        ]);
+
+        $this->get('/reservar/comunes/21')->assertOk()->assertSee('Espacio original');
+        $this->get('/reservar/comunes/22')->assertOk()->assertSee('Rooftop');
+        $this->travel(3599)->seconds();
+        $this->get('/reservar/comunes/21')->assertOk()->assertSee('Terraza')->assertSee('Espacio original');
+        Http::assertSentCount(2);
+
+        $this->travel(1)->seconds();
+        $this->get('/reservar/comunes/21')->assertOk()->assertSee('Espacio actualizado');
+        Http::assertSentCount(3);
+    }
+
+    public function test_reservation_submission_rechecks_capacity_even_when_the_detail_is_cached(): void
+    {
+        $this->identify();
+        $space = ['id' => 21, 'name' => 'Terraza', 'capacity' => 4];
+        $this->fakeApi([
+            'https://club.test/api/spaces/detail/21' => Http::sequence()
+                ->push(['data' => $space])
+                ->push(['data' => array_replace($space, ['capacity' => 2])]),
+        ]);
+
+        Livewire::test(ClubReservation::class, ['id' => 21])->set('guests', 3)
+            ->call('save')->assertHasErrors(['guests']);
+
+        Http::assertSentCount(2);
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'POST');
+    }
+
     public function test_mutations_invalidate_the_session_catalog_cache(): void
     {
         $this->identify();

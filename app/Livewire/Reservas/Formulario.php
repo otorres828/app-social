@@ -63,7 +63,7 @@ class Formulario extends ClubPage
                     $this->end = $search['end'];
                 }
             }
-            $this->space = $spaces->detail($spaceId);
+            $this->space = $spaces->detail($spaceId, ttl: 3600);
         });
     }
 
