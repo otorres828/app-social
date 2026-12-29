@@ -108,6 +108,7 @@ test('a second pull does not start a concurrent refresh', async () => {
 
     assert.equal(state.calls, 1);
     assert.equal(state.refreshing, true);
+    assert.equal(state.distance, 0);
     complete();
     await pending;
     assert.equal(state.refreshing, false);

@@ -5,10 +5,9 @@ namespace App\Services;
 use App\Exceptions\ClubException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
-use Native\Mobile\Events\Biometric\Completed;
-use Native\Mobile\Facades\Biometrics;
 use Native\Mobile\Plugins\PluginRegistry;
 use Native\Mobile\Support\NativeEventSignature;
+use SocialClub\Biometrics\Events\Completed;
 
 class AutenticacionService
 {
@@ -21,9 +20,25 @@ class AutenticacionService
 
     public function biometricsAvailable(): bool
     {
-        return app(ClubSession::class)->canUnlock()
-            && NativeEventSignature::enforced()
-            && app(PluginRegistry::class)->isRegistered('nativephp/mobile-biometrics');
+        return $this->biometricStatus()['available'];
+    }
+
+    /** @return array{available: bool, type: string} */
+    public function biometricStatus(): array
+    {
+        $unavailable = ['available' => false, 'type' => 'biometric'];
+        if (! app(ClubSession::class)->canUnlock() || ! NativeEventSignature::enforced()
+            || ! app(PluginRegistry::class)->isRegistered('socialclub/biometrics')
+            || ! function_exists('nativephp_call')) {
+            return $unavailable;
+        }
+
+        $status = json_decode(nativephp_call('SocialClubBiometrics.Available', '{}') ?? '', true);
+
+        return is_array($status) ? [
+            'available' => ($status['available'] ?? false) === true,
+            'type' => in_array($status['type'] ?? null, ['face', 'touch'], true) ? $status['type'] : 'biometric',
+        ] : $unavailable;
     }
 
     public function requestBiometric(): void
@@ -40,7 +55,8 @@ class AutenticacionService
         session()->put('club.biometric_challenge', $id);
         Cache::put('club.biometric:'.$id, 'pending', 120);
 
-        if (! Biometrics::prompt()->id($id)->prompt()) {
+        $result = json_decode(nativephp_call('SocialClubBiometrics.Prompt', json_encode(['id' => $id])) ?? '', true);
+        if (($result['launched'] ?? false) !== true) {
             Cache::forget('club.biometric:'.$id);
             session()->forget('club.biometric_challenge');
             throw new ClubException('No pudimos abrir la autenticación biométrica. Inicia sesión con tu contraseña.');

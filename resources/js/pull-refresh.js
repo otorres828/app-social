@@ -45,7 +45,7 @@ export function createPullRefresh() {
                 return;
             }
             this.refreshing = true;
-            this.distance = 56;
+            this.distance = 0;
             try {
                 await this.$wire.refreshData();
             } finally {

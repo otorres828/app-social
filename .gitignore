@@ -34,3 +34,5 @@ Thumbs.db
 
 # Credential files (keystores, private keys, etc.)
 /credentials/
+/google-services.json
+/GoogleService-Info.plist

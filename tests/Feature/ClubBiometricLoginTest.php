@@ -9,11 +9,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
-use Native\Mobile\Events\Biometric\Completed;
 use Native\Mobile\Plugins\PluginRegistry;
 use Native\Mobile\Testing\FakeBridge;
 use Native\Mobile\Testing\Native;
 use PHPUnit\Framework\Attributes\TestWith;
+use SocialClub\Biometrics\Events\Completed;
 use Tests\TestCase;
 
 class ClubBiometricLoginTest extends TestCase
@@ -48,9 +48,11 @@ class ClubBiometricLoginTest extends TestCase
     private function allowBiometrics(): FakeBridge
     {
         $this->mock(PluginRegistry::class)->shouldReceive('isRegistered')
-            ->with('nativephp/mobile-biometrics')->andReturn(true);
+            ->with('socialclub/biometrics')->andReturn(true);
 
-        return Native::fakeBridge()->respondTo('Biometric.Prompt', ['launched' => true]);
+        return Native::fakeBridge()
+            ->respondTo('SocialClubBiometrics.Available', ['available' => true, 'type' => 'face'])
+            ->respondTo('SocialClubBiometrics.Prompt', ['launched' => true]);
     }
 
     private function completeNativeBiometric(string $id, bool $success): void
@@ -76,11 +78,11 @@ class ClubBiometricLoginTest extends TestCase
         $bridge = $this->allowBiometrics();
 
         $this->get(config('nativephp.start_url'))->assertOk()
-            ->assertSee('Ingresar con Face ID / Touch ID')->assertSee('Iniciando Social Club')
+            ->assertSee('Ingresar con Face ID')->assertSee('Iniciando Social Club')
             ->assertDontSee('private-native-token');
         $this->assertFalse(app(ClubSession::class)->authenticated());
         $this->get('/')->assertRedirect('/login');
-        $bridge->assertNotCalled('Biometric.Prompt');
+        $bridge->assertNotCalled('SocialClubBiometrics.Prompt');
         Http::assertNothingSent();
     }
 
@@ -99,7 +101,7 @@ class ClubBiometricLoginTest extends TestCase
         $login = Livewire::test(Login::class)->assertSet('username', 'socia')->call('signInWithBiometrics');
         $id = session('club.biometric_challenge');
         $this->assertIsString($id);
-        $bridge->assertCalled('Biometric.Prompt', fn (array $parameters): bool => $parameters['id'] === $id);
+        $bridge->assertCalled('SocialClubBiometrics.Prompt', fn (array $parameters): bool => $parameters['id'] === $id);
 
         $this->completeNativeBiometric($id, true);
         $login->dispatch('club:biometric-completed')->assertRedirect($destination);
@@ -142,6 +144,57 @@ class ClubBiometricLoginTest extends TestCase
         ])->assertForbidden();
         $login->dispatch('club:biometric-completed')->assertNoRedirect();
         $this->assertFalse(app(ClubSession::class)->authenticated());
+    }
+
+    #[TestWith(['ios', 'face', 'Ingresar con Face ID'])]
+    #[TestWith(['ios', 'touch', 'Ingresar con Touch ID'])]
+    #[TestWith(['android', 'biometric', 'Ingresar con biometría'])]
+    public function test_local_plugin_shows_the_available_device_method(string $platform, string $type, string $label): void
+    {
+        Storage::fake('local');
+        Http::preventStrayRequests();
+        config(['nativephp-internal.platform' => $platform]);
+        $this->identify();
+        $bridge = Native::fakeBridge()->respondTo('SocialClubBiometrics.Available', [
+            'available' => true, 'type' => $type,
+        ]);
+
+        $this->get('/login')->assertOk()->assertSee($label);
+
+        $bridge->assertCalled('SocialClubBiometrics.Available');
+        Http::assertNothingSent();
+    }
+
+    public function test_device_without_enrolled_biometrics_keeps_password_access(): void
+    {
+        Storage::fake('local');
+        $this->identify();
+        $bridge = Native::fakeBridge()->respondTo('SocialClubBiometrics.Available', [
+            'available' => false, 'type' => 'biometric',
+        ]);
+
+        Livewire::test(Login::class)->assertDontSee('Ingresar con biometría')
+            ->call('signInWithBiometrics')->assertNoRedirect()
+            ->assertSee('El acceso biométrico no está disponible.');
+
+        $bridge->assertNotCalled('SocialClubBiometrics.Prompt');
+        $this->assertFalse(app(ClubSession::class)->authenticated());
+    }
+
+    public function test_native_prompt_error_clears_the_pending_challenge(): void
+    {
+        Storage::fake('local');
+        $this->identify();
+        $bridge = $this->allowBiometrics()->respondTo('SocialClubBiometrics.Prompt', [
+            'status' => 'error', 'code' => 'UNAVAILABLE',
+        ]);
+
+        Livewire::test(Login::class)->call('signInWithBiometrics')->assertNoRedirect()
+            ->assertSee('No pudimos abrir la autenticación biométrica.');
+
+        $this->assertNull(session('club.biometric_challenge'));
+        $this->assertFalse(app(ClubSession::class)->authenticated());
+        $bridge->assertCalled('SocialClubBiometrics.Prompt');
     }
 
     public function test_missing_plugin_keeps_password_login_available(): void

@@ -1,0 +1,36 @@
+{
+    "name": "socialclub/biometrics",
+    "version": "1.0.0",
+    "namespace": "SocialClubBiometrics",
+    "platforms": [
+        "android",
+        "ios"
+    ],
+    "bridge_functions": [
+        {
+            "name": "SocialClubBiometrics.Available",
+            "android": "com.socialclub.plugins.biometrics.SocialClubBiometricsFunctions.Available",
+            "ios": "SocialClubBiometricsFunctions.Available"
+        },
+        {
+            "name": "SocialClubBiometrics.Prompt",
+            "android": "com.socialclub.plugins.biometrics.SocialClubBiometricsFunctions.Prompt",
+            "ios": "SocialClubBiometricsFunctions.Prompt"
+        }
+    ],
+    "android": {
+        "min_version": 33,
+        "permissions": [
+            "android.permission.USE_BIOMETRIC"
+        ]
+    },
+    "ios": {
+        "min_version": "18.2",
+        "info_plist": {
+            "NSFaceIDUsageDescription": "Usa Face ID para ingresar a tu cuenta de Social Club."
+        }
+    },
+    "events": [
+        "SocialClub\\Biometrics\\Events\\Completed"
+    ]
+}

@@ -16,7 +16,7 @@ export function installBiometricLogin({ window, Livewire }) {
 
         try {
             const event = JSON.parse(options.body);
-            if (event.event === 'Native\\Mobile\\Events\\Biometric\\Completed' && (await response.clone().json()).success === true) {
+            if (event.event === 'SocialClub\\Biometrics\\Events\\Completed' && (await response.clone().json()).success === true) {
                 Livewire.dispatch('club:biometric-completed');
             }
         } catch {

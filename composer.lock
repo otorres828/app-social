@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "15df1505783003c24b2c1696a8107826",
+    "content-hash": "f15fd7f841747a1520ea13baa3298b80",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -734,6 +734,73 @@
                 "source": "https://github.com/igorw/evenement/tree/v3.0.2"
             },
             "time": "2023-08-08T05:53:35+00:00"
+        },
+        {
+            "name": "fatlum/nativephp-push",
+            "version": "0.1.4",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/FatlumGjinofci/nativephp-push.git",
+                "reference": "30096c22f42503f7d5ccd38c3b3c77c86d7dc761"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/FatlumGjinofci/nativephp-push/zipball/30096c22f42503f7d5ccd38c3b3c77c86d7dc761",
+                "reference": "30096c22f42503f7d5ccd38c3b3c77c86d7dc761",
+                "shasum": ""
+            },
+            "require": {
+                "nativephp/mobile": "^3.2|^4.0",
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^9.0|^10.0",
+                "phpunit/phpunit": "^11.0"
+            },
+            "suggest": {
+                "google/auth": "Server-side only: required by Lumi\\NativePush\\Server\\FcmSender to mint FCM v1 tokens. Run `composer require google/auth` on the machine that SENDS pushes."
+            },
+            "type": "nativephp-plugin",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Lumi\\NativePush\\PushServiceProvider"
+                    ]
+                },
+                "nativephp": {
+                    "manifest": "nativephp.json"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Lumi\\NativePush\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Fatlum Gjinofci",
+                    "email": "fgjinofci@gmail.com"
+                }
+            ],
+            "description": "Free FCM/APNs push notifications for NativePHP Mobile v3 and v4 — the native layer that the paid nativephp/mobile-firebase plugin charges for, wired into the existing (MIT) core PHP API.",
+            "homepage": "https://github.com/FatlumGjinofci/nativephp-push",
+            "keywords": [
+                "FCM",
+                "apns",
+                "firebase",
+                "nativephp",
+                "notifications",
+                "push"
+            ],
+            "support": {
+                "issues": "https://github.com/FatlumGjinofci/nativephp-push/issues",
+                "source": "https://github.com/FatlumGjinofci/nativephp-push"
+            },
+            "time": "2026-09-01T18:45:31+00:00"
         },
         {
             "name": "fruitcake/php-cors",
@@ -4037,6 +4104,43 @@
                 }
             ],
             "time": "2025-08-19T18:57:03+00:00"
+        },
+        {
+            "name": "socialclub/biometrics",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "packages/socialclub-biometrics",
+                "reference": "140683a56397f9fc6e39b4b20d9c5d1260e40485"
+            },
+            "require": {
+                "nativephp/mobile": "^4.9",
+                "php": "^8.3"
+            },
+            "type": "nativephp-plugin",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "SocialClub\\Biometrics\\BiometricsServiceProvider"
+                    ]
+                },
+                "nativephp": {
+                    "manifest": "nativephp.json"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "SocialClub\\Biometrics\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Autenticación biométrica local para Social Club.",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
         },
         {
             "name": "spatie/laravel-package-tools",

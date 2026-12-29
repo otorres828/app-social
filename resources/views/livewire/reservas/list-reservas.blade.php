@@ -1,6 +1,6 @@
 {{-- Presenta la selección de espacios para reservar. --}}
 
-<x-club.refreshable class="club-section club-spaces-screen">
+<section class="club-section club-spaces-screen">
 
     <div class="club-title-row">
 
@@ -75,4 +75,4 @@
 
     @endif
 
-</x-club.refreshable>
+</section>

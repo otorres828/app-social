@@ -69,10 +69,15 @@ class Login extends ClubPage
 
     public function render(): View
     {
+        $biometrics = app(AutenticacionService::class)->biometricStatus();
+
         return view('livewire.autenticacion.login', [
-            'biometricsAvailable' => app(AutenticacionService::class)->biometricsAvailable(),
-            'biometricsLabel' => config('nativephp-internal.platform') === 'ios'
-                ? 'Ingresar con Face ID / Touch ID' : 'Ingresar con biometría',
+            'biometricsAvailable' => $biometrics['available'],
+            'biometricsLabel' => match ($biometrics['type']) {
+                'face' => 'Ingresar con Face ID',
+                'touch' => 'Ingresar con Touch ID',
+                default => 'Ingresar con biometría',
+            },
         ]);
     }
 }

@@ -16,7 +16,7 @@ function screen(status = 200, accepted = true) {
     return { window, events };
 }
 
-const body = JSON.stringify({ event: 'Native\\Mobile\\Events\\Biometric\\Completed', payload: { success: true } });
+const body = JSON.stringify({ event: 'SocialClub\\Biometrics\\Events\\Completed', payload: { success: true } });
 
 test('the signed event endpoint must finish before Livewire attempts to unlock', async () => {
     const page = screen();

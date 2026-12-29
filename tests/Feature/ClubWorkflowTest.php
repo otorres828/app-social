@@ -278,6 +278,19 @@ class ClubWorkflowTest extends TestCase
         Http::assertSent(fn (Request $request): bool => $request->url() === 'https://club.test/api/partner/daypass');
     }
 
+    public function test_spaces_catalog_does_not_refresh_by_gesture_but_reservation_history_does(): void
+    {
+        $this->identify();
+        $this->fakeApi();
+
+        $this->get('/reservar')->assertOk()->assertSee('Reservar espacios')
+            ->assertDontSee('x-data="clubPullRefresh"', false);
+        $this->get('/mis-reservaciones')->assertOk()->assertSee('x-data="clubPullRefresh"', false)
+            ->assertSee('Suelta para actualizar')->assertDontSee('Actualizando…');
+
+        Http::assertSentCount(2);
+    }
+
     public function test_event_reservation_and_confirmation_use_event_id(): void
     {
         $this->identify();

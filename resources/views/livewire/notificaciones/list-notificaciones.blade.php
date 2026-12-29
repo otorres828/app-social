@@ -4,6 +4,24 @@
 
     <h1>Mis notificaciones</h1>
 
+    @if ($deviceAvailable)
+
+        <div wire:init="enablePush">
+
+            @if ($waitingForToken)
+
+                <p class="club-empty" wire:poll.3s="checkDeviceToken" role="status">Esperando la autorización y el registro de notificaciones…</p>
+
+            @elseif (! $registered || $notice !== '')
+
+                <button type="button" class="club-button" wire:click="enablePush" wire:loading.attr="disabled">Activar notificaciones</button>
+
+            @endif
+
+        </div>
+
+    @endif
+
     <x-club.status
         :notice="$notice"
         :tone="$noticeTone"
@@ -11,7 +29,15 @@
 
     @if (! $registered)
 
-        <p class="club-empty">Las notificaciones push requieren activar la integración Firebase del dispositivo. Aún no está disponible en esta instalación.</p>
+        @if (! $deviceAvailable)
+
+            <p class="club-empty">Para consultar tus notificaciones, abre la app instalada con la integración de Firebase.</p>
+
+        @elseif (! $waitingForToken && $notice === '')
+
+            <p class="club-empty">Activa las notificaciones para consultar los avisos de este dispositivo.</p>
+
+        @endif
 
     @else
 

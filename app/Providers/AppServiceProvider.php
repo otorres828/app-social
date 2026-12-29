@@ -7,8 +7,8 @@ use App\Services\AutenticacionService;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
-use Native\Mobile\Events\Biometric\Completed;
 use Native\Mobile\JumpBridge;
+use SocialClub\Biometrics\Events\Completed;
 
 class AppServiceProvider extends ServiceProvider
 {

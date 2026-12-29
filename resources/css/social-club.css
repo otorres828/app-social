@@ -60,7 +60,8 @@ body {
     cursor: not-allowed;
 }
 
-html:has(.club-pull-refresh), body:has(.club-pull-refresh) {
+html:has(.club-pull-refresh), body:has(.club-pull-refresh),
+html:has(.club-spaces-screen), body:has(.club-spaces-screen) {
     overscroll-behavior-y: contain;
 }
 

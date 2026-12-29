@@ -1,0 +1,26 @@
+{
+    "name": "socialclub/biometrics",
+    "description": "Autenticación biométrica local para Social Club.",
+    "type": "nativephp-plugin",
+    "license": "proprietary",
+    "version": "1.0.0",
+    "require": {
+        "php": "^8.3",
+        "nativephp/mobile": "^4.9"
+    },
+    "autoload": {
+        "psr-4": {
+            "SocialClub\\Biometrics\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "SocialClub\\Biometrics\\BiometricsServiceProvider"
+            ]
+        },
+        "nativephp": {
+            "manifest": "nativephp.json"
+        }
+    }
+}

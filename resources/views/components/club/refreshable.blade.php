@@ -12,13 +12,13 @@
 
     <div
         x-cloak
-        x-show="distance > 0 || refreshing"
+        x-show="distance > 0 && !refreshing"
         class="club-pull-indicator"
-        :style="{ height: (refreshing ? 56 : distance) + 'px' }"
+        :style="{ height: distance + 'px' }"
         role="status"
         aria-live="polite"
     >
-        <span x-text="refreshing ? 'Actualizando…' : (distance >= 64 ? 'Suelta para actualizar' : 'Desliza para actualizar')"></span>
+        <span x-text="distance >= 64 ? 'Suelta para actualizar' : 'Desliza para actualizar'"></span>
     </div>
 
     {{ $slot }}
