@@ -45,8 +45,10 @@ class ClubHttpClient
         }
         $client = Http::baseUrl($url.'/')->accept($textResponse ? 'text/plain' : 'application/json')->asForm()->withoutRedirecting()
             ->connectTimeout(config('socialclub.connect_timeout'))->timeout(config('socialclub.timeout'));
+        $token = null;
         if ($authenticated) {
-            $client = $client->withToken($this->session->token($allowPasswordChange));
+            $token = $this->session->token($allowPasswordChange);
+            $client = $client->withToken($token);
         }
         try {
             $response = $client->send($method, $path, [$method === 'GET' ? 'query' : 'form_params' => $parameters]);
@@ -55,25 +57,26 @@ class ClubHttpClient
             throw new ClubOfflineException('No pudimos conectar con Social Club. Comprueba tu conexión. Si estabas enviando una operación, revisa su estado antes de repetirla.');
         }
         $offline->connection('online');
-        if ($response->status() === 401) {
-            if ($authenticated) {
+        if (! $response->successful()) {
+            $reauthenticate = $response->status() === 401 && $authenticated;
+            if ($reauthenticate) {
                 $this->session->logout();
             }
-            throw new ClubException($authenticated ? 'Tu sesión ha expirado en este dispositivo.' : 'Usuario o contraseña incorrectos.', $authenticated);
-        }
-        if ($response->status() === 403) {
-            throw new ClubException('No tienes permiso para realizar esta operación. Contacta al club.');
-        }
-        if ($response->status() === 422) {
-            $errors = $response->json('errors');
-            $messages = is_array($errors) ? array_filter(Arr::flatten($errors), 'is_string') : [];
-            throw new ClubException($messages === [] ? 'Revisa los datos enviados.' : mb_substr(strip_tags(implode(' ', $messages)), 0, 700));
-        }
-        if ($response->status() === 429) {
-            throw new ClubException('Hay demasiadas solicitudes. Espera un momento antes de volver a intentar.');
-        }
-        if (! $response->successful()) {
-            throw new ClubException('El servicio no pudo completar la operación. Revisa su estado antes de reintentar.');
+            $fallback = match ($response->status()) {
+                401 => $authenticated ? 'Tu sesión ha expirado en este dispositivo.' : 'Usuario o contraseña incorrectos.',
+                403 => 'No tienes permiso para realizar esta operación. Contacta al club.',
+                422 => 'Revisa los datos enviados.',
+                429 => 'Hay demasiadas solicitudes. Espera un momento antes de volver a intentar.',
+                default => 'El servicio no pudo completar la operación. Revisa su estado antes de reintentar.',
+            };
+            $secrets = $token === null ? [] : [$token];
+            foreach ($parameters as $key => $value) {
+                if (is_string($value) && preg_match('/password|token|secret/i', (string) $key)) {
+                    $secrets[] = $value;
+                }
+            }
+
+            throw new ClubException($this->errorMessage($response->json() ?? $response->body(), $fallback, $secrets), $reauthenticate);
         }
         if ($response->body() === '' || $response->status() === 204) {
             return [];
@@ -90,5 +93,43 @@ class ClubHttpClient
         }
 
         return $result;
+    }
+
+    /** @param array<int, string> $secrets */
+    private function errorMessage(mixed $body, string $fallback, #[\SensitiveParameter] array $secrets): string
+    {
+        if (is_string($body)) {
+            if ($body !== strip_tags($body) || preg_match('/^\s*[\[{]/', $body) || json_validate($body)) {
+                return $fallback;
+            }
+            $body = ['message' => $body];
+        }
+        if (! is_array($body) || isset($body['exception']) || isset($body['trace'])) {
+            return $fallback;
+        }
+
+        $candidates = [$body['message'] ?? null, $body['error'] ?? null, $body['errors'] ?? null];
+        if (is_array($body['errors'] ?? null)) {
+            array_unshift($candidates, implode(' ', array_filter(Arr::flatten($body['errors']), 'is_string')));
+        }
+        foreach ($candidates as $candidate) {
+            if (! is_string($candidate)) {
+                continue;
+            }
+            $message = trim(strip_tags($candidate));
+            if ($message === '') {
+                continue;
+            }
+            foreach ($secrets as $secret) {
+                if ($secret !== '' && (str_contains($candidate, $secret)
+                    || str_contains(html_entity_decode($candidate, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $secret))) {
+                    return $fallback;
+                }
+            }
+
+            return mb_substr($message, 0, 700);
+        }
+
+        return $fallback;
     }
 }

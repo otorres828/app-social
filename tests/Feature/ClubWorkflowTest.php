@@ -756,12 +756,85 @@ class ClubWorkflowTest extends TestCase
     #[TestWith([422, ['errors' => ['guests' => ['El cupo cambió.']]], 'El cupo cambió.'])]
     #[TestWith([429, [], 'Hay demasiadas solicitudes.'])]
     #[TestWith([503, [], 'El servicio no pudo completar la operación.'])]
+    #[TestWith([400, ['message' => 'No se puede completar esta solicitud.'], 'No se puede completar esta solicitud.'])]
+    #[TestWith([403, ['error' => 'Tu membresía está suspendida.'], 'Tu membresía está suspendida.'])]
+    #[TestWith([422, ['message' => 'Selecciona otro horario.'], 'Selecciona otro horario.'])]
+    #[TestWith([422, ['message' => 'The given data was invalid.', 'errors' => ['guests' => ['El cupo cambió.']]], 'El cupo cambió.'])]
+    #[TestWith([429, ['message' => 'Intenta nuevamente en dos minutos.'], 'Intenta nuevamente en dos minutos.'])]
+    #[TestWith([503, ['message' => 'El club está en mantenimiento.'], 'El club está en mantenimiento.'])]
+    #[TestWith([503, ['message' => ' ', 'error' => 'Servicio temporalmente cerrado.'], 'Servicio temporalmente cerrado.'])]
+    #[TestWith([503, ['errors' => ['Servicio no disponible.']], 'Servicio no disponible.'])]
+    #[TestWith([503, ['message' => '<b>Servicio no disponible.</b>'], 'Servicio no disponible.'])]
+    #[TestWith([503, ['message' => [], 'error' => false, 'errors' => [null, 123]], 'El servicio no pudo completar la operación.'])]
+    #[TestWith([503, ['message' => '<br>   '], 'El servicio no pudo completar la operación.'])]
     public function test_api_failures_have_visible_safe_messages(int $status, array $body, string $message): void
     {
         $this->identify();
         $this->fakeApi(['https://club.test/api/partner/profile' => Http::response($body, $status)]);
 
         Livewire::test(ClubHome::class)->call('refreshData')->assertSee($message)->assertDontSee('test-club-token');
+
+        Http::assertSentCount(1);
+    }
+
+    #[TestWith([401, ['message' => 'Tu cuenta todavía no está activa.'], 'Tu cuenta todavía no está activa.'])]
+    #[TestWith([500, ['error' => 'No fue posible validar tu membresía.'], 'No fue posible validar tu membresía.'])]
+    #[TestWith([500, ['message' => 'Internal private detail', 'exception' => 'RuntimeException', 'trace' => []], 'El servicio no pudo completar la operación.'])]
+    #[TestWith([500, ['message' => 'Contraseña recibida: test-password'], 'El servicio no pudo completar la operación.'])]
+    #[TestWith([401, 'Estas credenciales no coinciden con nuestros registros.', 'Estas credenciales no coinciden con nuestros registros.'])]
+    #[TestWith([500, 'Servicio temporalmente no disponible.', 'Servicio temporalmente no disponible.'])]
+    #[TestWith([500, '<html>Internal private detail</html>', 'El servicio no pudo completar la operación.'])]
+    #[TestWith([500, 'Contraseña recibida: test-password', 'El servicio no pudo completar la operación.'])]
+    #[TestWith([500, '   ', 'El servicio no pudo completar la operación.'])]
+    #[TestWith([500, '{"message": "Internal private detail"', 'El servicio no pudo completar la operación.'])]
+    #[TestWith([500, 'null', 'El servicio no pudo completar la operación.'])]
+    public function test_login_shows_the_api_error_without_exposing_credentials(int $status, array|string $body, string $expected): void
+    {
+        Http::fake(['https://club.test/api/login' => Http::response($body, $status)]);
+
+        Livewire::test(ClubLogin::class)->set('username', 'socia')->set('password', 'test-password')
+            ->call('signIn')->assertSee($expected)->assertSet('password', '')
+            ->assertDontSee('Internal private detail')->assertDontSee('test-password');
+
+        $this->assertFalse(app(ClubSession::class)->authenticated());
+        Http::assertSentCount(1);
+    }
+
+    public function test_api_error_never_exposes_the_session_token(): void
+    {
+        $this->identify();
+        $this->fakeApi(['https://club.test/api/partner/profile' => Http::response([
+            'message' => 'Token rechazado: test-club-token',
+        ], 503)]);
+
+        Livewire::test(ClubHome::class)->call('refreshData')->assertSee('El servicio no pudo completar la operación.')
+            ->assertDontSee('test-club-token');
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_custom_unauthorized_error_still_clears_the_session(): void
+    {
+        $this->identify();
+        $this->fakeApi(['https://club.test/api/partner/profile' => Http::response([
+            'message' => 'El acceso a esta cuenta fue revocado.',
+        ], 401)]);
+
+        Livewire::test(ClubHome::class)->call('refreshData')
+            ->assertSet('notice', 'El acceso a esta cuenta fue revocado.')->assertRedirect('/login');
+
+        $this->assertFalse(app(ClubSession::class)->authenticated());
+        Http::assertSentCount(1);
+    }
+
+    public function test_api_error_messages_are_limited_to_seven_hundred_characters(): void
+    {
+        $this->identify();
+        $this->fakeApi(['https://club.test/api/partner/profile' => Http::response([
+            'message' => str_repeat('x', 1000),
+        ], 503)]);
+
+        Livewire::test(ClubHome::class)->call('refreshData')->assertSet('notice', str_repeat('x', 700));
 
         Http::assertSentCount(1);
     }
