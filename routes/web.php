@@ -45,7 +45,6 @@ Route::middleware(SetCacheHeaders::using(['private' => true, 'no_store' => true]
         Route::prefix('monedero')->group(function (): void {
 
             Route::livewire('/', ListMovimientos::class)->name('club.wallet');
-
             Route::livewire('/qr', WalletQr::class)->name('club.wallet.qr');
 
         });
@@ -53,7 +52,6 @@ Route::middleware(SetCacheHeaders::using(['private' => true, 'no_store' => true]
         Route::prefix('eventos')->group(function (): void {
 
             Route::livewire('/', ListEventos::class)->name('club.events');
-
             Route::livewire('/{id}', DetalleEvento::class)->whereNumber('id')->name('club.events.show');
 
         });
@@ -61,9 +59,7 @@ Route::middleware(SetCacheHeaders::using(['private' => true, 'no_store' => true]
         Route::prefix('mis-eventos')->group(function (): void {
 
             Route::livewire('/', ListMisEventos::class)->name('club.events.mine');
-
             Route::livewire('/{id}/qr', EventQr::class)->whereNumber('id')->name('club.events.qr');
-
             Route::livewire('/{id}/calificar', CalificarEvento::class)->whereNumber('id')->name('club.events.rate');
 
         });
@@ -71,15 +67,12 @@ Route::middleware(SetCacheHeaders::using(['private' => true, 'no_store' => true]
         Route::prefix('reservar')->group(function (): void {
 
             Route::livewire('/', ListReservas::class)->name('club.spaces');
-
             Route::livewire('/comunes/{id}', FormularioReserva::class)->whereNumber('id')->name('club.spaces.common.show');
 
             Route::prefix('privados')->group(function (): void {
 
                 Route::livewire('/', ListReservasPrivadas::class)->name('club.spaces.private');
-
                 Route::livewire('/disponibles', ListReservasPrivadas::class)->name('club.spaces.available');
-
                 Route::livewire('/{id}', FormularioReserva::class)->defaults('mode', 'private')->whereNumber('id')->name('club.spaces.private.show');
 
             });
@@ -88,9 +81,7 @@ Route::middleware(SetCacheHeaders::using(['private' => true, 'no_store' => true]
         Route::prefix('mis-reservaciones')->group(function (): void {
 
             Route::livewire('/', ListMisReservas::class)->name('club.reservations');
-
             Route::livewire('/{id}/editar', FormularioReserva::class)->defaults('mode', 'edit')->whereNumber('id')->name('club.reservations.edit');
-
             Route::livewire('/{id}/qr', ReservationQr::class)->whereNumber('id')->name('club.reservations.qr');
 
         });
