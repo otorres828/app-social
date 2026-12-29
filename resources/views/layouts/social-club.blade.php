@@ -46,6 +46,25 @@
 
         @php ($fullAccess = $signedIn && session('club.password_updated'))
 
+        @if (config('nativephp-internal.running') && request()->routeIs('login'))
+
+            <div
+                class="club-startup"
+                x-data
+                x-init="$nextTick(() => $el.remove())"
+                role="status"
+                aria-label="Iniciando Social Club"
+            >
+
+                <img
+                    src="{{ asset('splash.png') }}"
+                    alt="1824 Social Club"
+                >
+
+            </div>
+
+        @endif
+
         @if ($signedIn)
 
             <p

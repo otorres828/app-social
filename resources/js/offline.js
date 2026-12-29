@@ -25,7 +25,7 @@ export function installOffline({
             }
         });
         document.querySelectorAll('[data-club-online-only], [wire\\:click]').forEach(control => {
-            control.setAttribute('aria-disabled', String(connection().offline));
+            control.setAttribute('aria-disabled', String(connection().offline && !control.hasAttribute('data-club-offline-allowed')));
         });
         document.dispatchEvent(new window.CustomEvent('club:connection'));
     };
@@ -38,6 +38,7 @@ export function installOffline({
     const stop = (event) => {
         if (!connection().offline) return;
         const control = event.target.closest('[data-club-online-only], [wire\\:click], a[href]');
+        if (control?.hasAttribute('data-club-offline-allowed')) return;
         const mutation = control?.hasAttribute('data-club-online-only') || control?.hasAttribute('wire:click');
         if (!control || (!mutation && !blockedUrl(control.href))) return;
         event.preventDefault();

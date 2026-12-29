@@ -16,7 +16,8 @@ class ClubSession
 {
     public function authenticated(): bool
     {
-        return is_array(session('club'))
+        return ! session('club.locked', false)
+            && is_array(session('club'))
             && session('club.origin') === $this->origin()
             && is_string(session('club.token'));
     }
@@ -36,6 +37,7 @@ class ClubSession
         session()->regenerate(true);
         session()->put('club', [
             'id' => (int) $partner['id'],
+            'username' => is_string($partner['username'] ?? null) ? $partner['username'] : '',
             'partner_type' => (int) $partner['partner_type'],
             'password_updated' => (bool) $partner['password_updated'],
             'token' => Crypt::encryptString($partner['api_token']),
@@ -47,6 +49,23 @@ class ClubSession
         $this->qrToken('wallet', $partner);
         $this->profile($partner);
         app(ClubOfflineStore::class)->persistSession();
+    }
+
+    public function lock(): void
+    {
+        if (config('nativephp-internal.running') && session()->has('club')) {
+            session()->put('club.locked', true);
+            session()->forget('club.biometric_challenge');
+        }
+    }
+
+    public function canUnlock(): bool
+    {
+        return config('nativephp-internal.running')
+            && session('club.locked') === true
+            && session('club.origin') === $this->origin()
+            && is_int(session('club.id'))
+            && is_string(session('club.token'));
     }
 
     /**

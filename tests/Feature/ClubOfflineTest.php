@@ -37,6 +37,14 @@ class ClubOfflineTest extends TestCase
         ]);
     }
 
+    private function restoreUnlockedSession(): void
+    {
+        app(ClubOfflineStore::class)->restoreSession();
+        $this->assertTrue(app(ClubSession::class)->canUnlock());
+        $this->assertFalse(app(ClubSession::class)->authenticated());
+        session()->forget('club.locked');
+    }
+
     #[TestWith([WalletService::class, 'detail'])]
     #[TestWith([ReservaService::class, 'getList'])]
     #[TestWith([EventoService::class, 'getList'])]
@@ -128,6 +136,7 @@ class ClubOfflineTest extends TestCase
         $context = session('club.context');
         session()->invalidate();
         $this->travel(3)->days();
+        $this->restoreUnlockedSession();
 
         $this->withHeader('X-Club-Offline', '1')->get($route)->assertOk()
             ->assertHeader('X-Club-Connection', 'offline')->assertSee('data:image/png;base64,'.$image, false);
@@ -173,6 +182,7 @@ class ClubOfflineTest extends TestCase
         $this->get('/mis-reservaciones')->assertOk();
         session()->invalidate();
         $this->travel(3)->days();
+        $this->restoreUnlockedSession();
 
         $this->withHeader('X-Club-Offline', '1')->get('/mis-reservaciones/81/qr')->assertOk()
             ->assertSee('src="data:image/', false)->assertSee('Muestra tu código QR al entrar');
@@ -196,6 +206,7 @@ class ClubOfflineTest extends TestCase
         $this->get('/mis-eventos')->assertOk();
         session()->invalidate();
         $this->travel(3)->days();
+        $this->restoreUnlockedSession();
 
         $this->withHeader('X-Club-Offline', '1')->get('/mis-eventos/71/qr')->assertOk()
             ->assertSee('src="data:image/', false)->assertSee('Muestra tu código QR al entrar');

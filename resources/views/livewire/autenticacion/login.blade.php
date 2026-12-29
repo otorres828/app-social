@@ -40,6 +40,37 @@
             autocomplete="current-password"
         />
 
+        @if ($biometricsAvailable)
+
+            <button
+                type="button"
+                class="club-biometric-login"
+                wire:click="signInWithBiometrics"
+                wire:loading.attr="disabled"
+                data-club-offline-allowed
+            >
+
+                <svg
+                    width="44"
+                    height="44"
+                    viewBox="0 0 48 48"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                >
+
+                    <path d="M6 16V10a4 4 0 0 1 4-4h6m16 0h6a4 4 0 0 1 4 4v6m0 16v6a4 4 0 0 1-4 4h-6m-16 0h-6a4 4 0 0 1-4-4v-6M16 17v4m16-4v4m-8-4v10h-3m-5 4c4 4 12 4 16 0" />
+
+                </svg>
+
+                <span>{{ $biometricsLabel }}</span>
+
+            </button>
+
+        @endif
+
         <button
             type="submit"
             class="club-button"

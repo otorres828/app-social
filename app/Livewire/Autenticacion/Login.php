@@ -7,6 +7,7 @@ use App\Livewire\Compartido\ClubPage;
 use App\Services\AutenticacionService;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
+use Livewire\Attributes\On;
 
 class Login extends ClubPage
 {
@@ -16,9 +17,27 @@ class Login extends ClubPage
 
     public function mount(): void
     {
+        $this->clubSession->lock();
+        if ($this->clubSession->canUnlock()) {
+            $this->username = (string) session('club.username', '');
+        }
         if ($this->clubSession->authenticated()) {
             $this->redirectRoute(session('club.password_updated') ? 'home' : 'club.password', absolute: false, navigate: true);
         }
+    }
+
+    public function signInWithBiometrics(AutenticacionService $auth): void
+    {
+        $this->run(fn () => $auth->requestBiometric(), false);
+    }
+
+    #[On('club:biometric-completed')]
+    public function biometricCompleted(AutenticacionService $auth): void
+    {
+        $this->run(function () use ($auth): void {
+            $auth->unlockWithBiometrics();
+            $this->redirectRoute(session('club.password_updated') ? 'home' : 'club.password', absolute: false, navigate: true);
+        }, false);
     }
 
     public function signIn(AutenticacionService $auth): void
@@ -50,6 +69,10 @@ class Login extends ClubPage
 
     public function render(): View
     {
-        return view('livewire.autenticacion.login');
+        return view('livewire.autenticacion.login', [
+            'biometricsAvailable' => app(AutenticacionService::class)->biometricsAvailable(),
+            'biometricsLabel' => config('nativephp-internal.platform') === 'ios'
+                ? 'Ingresar con Face ID / Touch ID' : 'Ingresar con biometría',
+        ]);
     }
 }

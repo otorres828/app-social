@@ -77,13 +77,13 @@ function screen(online = true) {
         status(value) {
             serverStatus = value;
         },
-        click(href, mutation = false) {
+        click(href, mutation = false, offlineAllowed = false) {
             let prevented = false;
             listeners.click({
                 target: {
                     closest: () => ({
                         href,
-                        hasAttribute: name => mutation && name === 'data-club-online-only'
+                        hasAttribute: name => (mutation && name === 'data-club-online-only') || (offlineAllowed && name === 'data-club-offline-allowed')
                     })
                 },
                 preventDefault: () => {
@@ -177,4 +177,10 @@ test('forms are blocked offline while local logout is allowed', () => {
     assert.equal(prevented, 1);
     submit(true);
     assert.equal(prevented, 1);
+});
+
+test('biometric unlock is allowed offline while API mutations remain blocked', () => {
+    const page = screen(false);
+    assert.equal(page.click(undefined, true, true), false);
+    assert.equal(page.click(undefined, true), true);
 });

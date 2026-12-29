@@ -123,7 +123,7 @@ return [
     |
     */
 
-    'start_url' => env('NATIVEPHP_START_URL', '/'),
+    'start_url' => env('NATIVEPHP_START_URL', '/login'),
 
     /*
     |--------------------------------------------------------------------------
@@ -178,6 +178,7 @@ return [
     */
 
     'permissions' => [
+        'NSFaceIDUsageDescription' => 'Usa Face ID para ingresar a tu cuenta de Social Club.',
         // 'NSCameraUsageDescription' => 'Used to take a profile photo.',
         // 'NSMicrophoneUsageDescription' => 'Used to record audio with your videos.',
         // 'NSPhotoLibraryUsageDescription' => 'Used to select photos for your post.',

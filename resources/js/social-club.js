@@ -21,6 +21,9 @@ import {
 import {
     installOffline
 } from './offline.js';
+import {
+    installBiometricLogin
+} from './biometric-login.js';
 
 Alpine.data('clubPullRefresh', createPullRefresh);
 Alpine.data('clubConfirmation', createConfirmation);
@@ -28,6 +31,10 @@ installOffline({
     document,
     window,
     Alpine
+});
+installBiometricLogin({
+    window,
+    Livewire
 });
 installLoadingScreen({
     document,

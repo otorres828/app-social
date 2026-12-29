@@ -68,6 +68,9 @@ class ClubOfflineStore
 
     public function get(string $key): ?array
     {
+        if (! $this->session->authenticated()) {
+            return null;
+        }
         $directory = $this->directory();
 
         return $directory === null ? null : $this->read($directory.'/'.$key);
@@ -116,7 +119,7 @@ class ClubOfflineStore
             return;
         }
         $club = session('club');
-        unset($club['cache'], $club['qr_cache']);
+        unset($club['cache'], $club['qr_cache'], $club['locked'], $club['biometric_challenge']);
         $this->write($this->sessionPath(), $club);
     }
 
@@ -131,6 +134,7 @@ class ClubOfflineStore
             && is_string($club['context'] ?? null)) {
             session()->regenerate(true);
             session()->put('club', $club);
+            $this->session->lock();
         }
     }
 

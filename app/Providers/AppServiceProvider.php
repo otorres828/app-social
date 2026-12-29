@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use App\Http\Middleware\EnsureClubSession;
+use App\Services\AutenticacionService;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use Native\Mobile\Events\Biometric\Completed;
 use Native\Mobile\JumpBridge;
 
 class AppServiceProvider extends ServiceProvider
@@ -29,5 +32,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Livewire::addPersistentMiddleware([EnsureClubSession::class]);
+        Event::listen(Completed::class, [AutenticacionService::class, 'recordBiometric']);
     }
 }
